@@ -352,8 +352,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #mInv .g div img{max-width:100px;max-height:96px;pointer-events:none}
 #mInv .g div.e{background:#f6ead8;border-style:dashed;cursor:default}
 #mInv .x{position:absolute;right:-20px;top:-20px;width:66px;height:66px;border-radius:50%;background:#e9b77c;border:5px solid #8a5a2e;color:#5a2e08;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer}
-#mStage .mGC{position:absolute;inset:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:22px;background:radial-gradient(rgba(255,248,208,.95),rgba(255,211,77,.55));border:4px solid #fff;box-shadow:0 0 18px #ffd84a,inset 0 -6px 0 rgba(200,120,0,.35);animation:mGCb 1.1s ease-in-out infinite;cursor:pointer}
-#mStage .mGC.e{background:radial-gradient(#e6fbff,#62d4ff);box-shadow:0 0 18px #6fdcff,inset 0 -6px 0 rgba(0,100,180,.3)}
+#mStage .mGC{position:absolute;inset:4px;display:flex;align-items:center;justify-content:center;animation:mGCb 1.1s ease-in-out infinite;cursor:pointer;z-index:1}
 #mStage .mGC img{width:104px;height:104px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}#mStage .mGC em{position:absolute;z-index:2;background:rgba(255,255,255,.85);border-radius:12px;padding:0 6px;right:6px;bottom:2px;font-style:normal;font-size:30px;font-weight:900;color:#7a4300;text-shadow:0 0 4px #fff,0 2px 0 #fff;line-height:1}#mStage .mGC.e em{color:#05507a}#mStage .mGC b{font-size:26px;font-weight:900;color:#7a4300;text-shadow:0 2px 0 #fff}#mStage .mGC.e b{color:#05507a}
 @keyframes mGCb{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.06)}}
 #mStage .mGift img{width:110px;height:110px;display:block}
@@ -1934,7 +1933,7 @@ const Match = (() => {
     const lv = it ? it[1] : 0;
     d.innerHTML = it ? (lv >= 7 ? '<i class="mRay"></i>' : '') + `<img src="${icon(it)}" alt="">` + (lv >= 8 ? '<b class="mTw t1">✦</b><b class="mTw t2">✦</b><b class="mTw t3">✦</b>' : '') + (lv >= 9 ? '<b class="mCrown">👑</b>' : '') : '';
     if (!it && gf[i]) d.innerHTML = `<div class="mGC${gf[i][0] ? ' e' : ''}"><img src="${gf[i][0] ? A.mg_orb[0] : A.mg_coin[0]}" alt=""><em>+${gf[i][1]}</em></div>`;
-    d.className = 'mCell' + (lv >= 4 ? ' glow g' + lv : '') + (cls ? ' ' + cls : ''); if (cls) setTimeout(() => d.classList.remove(cls), 500);
+    d.className = 'mCell' + (lv >= 4 ? ' glow g' + lv : !it && gf[i] ? ' glow g4' : '') + (cls ? ' ' + cls : ''); if (cls) setTimeout(() => d.classList.remove(cls), 500);
   }
   const keep = () => { S.mg.board = board; save(); };
   // ตู้เย็น = ไข่ นม เนื้อ ไก่ ปลา / ตะกร้า = ผัก ผลไม้ ข้าว แป้ง โกโก้
