@@ -1711,6 +1711,15 @@ const Music = (() => {
   let thVoice = null;
   function pickVoice() { const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || []; thVoice = vs.find(v => /th/i.test(v.lang)) || null; }
   if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  // เสียงลูกค้าแต่ละคน: [เพศ, ระดับเสียง, ความเร็ว]
+  const CV = [['m', 1.35, 1.15], ['f', 1.6, 1.12], ['f', .95, .85], ['m', .55, .82], ['m', 1.15, 1.05], ['f', 1.45, 1.0], ['f', 1.8, 1.2], ['m', .8, .95]];
+  function thank(who) {
+    if (S.mute || !window.speechSynthesis) return; const [g, p, r] = CV[who % CV.length];
+    const T = g === 'm' ? ['ขอบคุณครับ', 'ขอบคุณมากครับ', 'อร่อยแน่เลย ขอบคุณครับ', 'ขอบใจนะครับ'] : ['ขอบคุณค่ะ', 'ขอบคุณมากเลยค่ะ', 'น่ากินจัง ขอบคุณค่ะ', 'ขอบใจนะคะ'];
+    try { const u = new SpeechSynthesisUtterance(T[Math.floor(Math.random() * T.length)]); u.lang = 'th-TH';
+      const vs = speechSynthesis.getVoices().filter(v => /th/i.test(v.lang)); if (vs.length) u.voice = vs[who % vs.length];
+      u.pitch = Math.min(2, p + (Math.random() - .5) * .1); u.rate = r; u.volume = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  }
   function speak(text, pitch = 1) {
     if (S.mute || !window.speechSynthesis) return;
     try { const u = new SpeechSynthesisUtterance(text); u.lang = 'th-TH'; if (thVoice) u.voice = thVoice; u.rate = 1.05; u.pitch = pitch; u.volume = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
@@ -1726,7 +1735,7 @@ const Music = (() => {
   function toggle() { S.mute = !S.mute; save(); if (master) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(S.mute ? 0 : VOL, t + .3); } btn.textContent = S.mute ? '🔇' : '🎵'; }
   const btn = document.createElement('button'); btn.id = 'muteBtn'; btn.textContent = S.mute ? '🔇' : '🎵'; btn.title = 'เปิด/ปิดเพลง';
   btn.onclick = e => { e.stopPropagation(); toggle(); }; document.body.appendChild(btn);
-  return {play, toggle, sfx, speak, merge};
+  return {play, toggle, sfx, speak, merge, thank};
 })();
 
 /* ---------------- หน้าจอ Home ---------------- */
@@ -1935,7 +1944,7 @@ const Match = (() => {
     if (c.want.every(w => w.got >= w.need)) {
       const base = c.want.reduce((s, w) => s + VAL[w.it[1]] * w.need, 0), tip = Math.round(base * .4 * c.pat / c.max), pay = base + tip;
       const before = chains().length;
-      S.coins += pay; S.mg.served++; save(); const [x, y] = custXY(c); mFloat(x, y, `+${pay} 🪙`); leave(c, true);
+      S.coins += pay; S.mg.served++; save(); const [x, y] = custXY(c); mFloat(x, y, `+${pay} 🪙`); leave(c, true); setTimeout(() => Music.thank(c.who), 250);
       if (chains().length > before) toast('🔓 ปลดล็อกวัตถุดิบใหม่แล้ว!');
     }
     return true;
