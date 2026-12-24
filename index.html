@@ -1043,7 +1043,7 @@ const addCoins = n => { n = Math.floor(+n); if (!(n > 0)) return; S.coins += n; 
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addCoins(b.dataset.add));
 $('#admAdd').onclick = () => { addCoins($('#admAmt').value); $('#admAmt').value = ''; };
 $('#admAll').onclick = () => { ITEMS.forEach(x => S.owned[x[0]] = 1); save(); build(null); renderShop(); admin.style.display = 'none'; say('บ้านเราสวยและอุ่นแล้วค่ะ 💗', 4000); };
-$('#admEn').onclick = () => { S.mg = S.mg || {}; S.mg.en = 250; S.mg.enT = Date.now(); save(); admin.style.display = 'none'; say('เติมพลังงานเต็มแล้ว ⚡'); };
+$('#admEn').onclick = () => { S.mg = S.mg || {}; S.mg.en = 150; S.mg.enT = Date.now(); save(); admin.style.display = 'none'; say('เติมพลังงานเต็มแล้ว ⚡'); };
 $('#admKit').onclick = () => { S.k.st = {pot: 1, wok: 1, grill: 1, brew: 1, blend: 1}; S.k.lv = 8; S.k.xp = 0; save(); admin.style.display = 'none'; say('ครัวพร้อมทุกเตาแล้วค่ะ!', 3000); };
 $('#resetBtn').onclick = () => { if (!confirm('รีเซ็ตเกมแล้วเริ่มใหม่ทั้งหมดใช่ไหม? (เงิน ของที่ซ่อม และร้านจะหายหมด)')) return; S = {coins: 60, owned: {}, t: Date.now(), taps: 0, ended: false}; save(); location.reload(); };
 $('#admReset').onclick = () => { if (!confirm('ล้างข้อมูลแล้วเริ่มเกมใหม่ใช่ไหม?')) return; S = {coins: 60, owned: {}, t: Date.now(), taps: 0, ended: false}; save(); location.reload(); };
@@ -1928,7 +1928,7 @@ const Match = (() => {
   const SRC = {fridge: [1, 2, 4, 5, 6], basket: [7, 8, 0, 3, 9]};
   const rndItem = src => { let ch = chains(); if (src) ch = ch.filter(c => SRC[src].includes(c)); return [ch[Math.floor(Math.random() * ch.length)], Math.random() < .15 ? 2 : 1]; };
   // ---- พลังงาน ----
-  const EMAX = 250, EREG = 60;   // เต็ม 250 / ฟื้น 1 หน่วยทุก 60 วินาที
+  const EMAX = 150, EREG = 60;   // เต็ม 150 / ฟื้น 1 หน่วยทุก 60 วินาที
   if (typeof S.mg.en !== 'number') { S.mg.en = EMAX; S.mg.enT = Date.now(); }
   function enTick() { if (S.mg.en >= EMAX) { S.mg.enT = Date.now(); return; } const n = Math.floor((Date.now() - S.mg.enT) / (EREG * 1000)); if (n > 0) { S.mg.en = Math.min(EMAX, S.mg.en + n); S.mg.enT += n * EREG * 1000; if (S.mg.en >= EMAX) S.mg.enT = Date.now(); } }
   const enLeft = () => Math.max(0, Math.ceil(EREG - (Date.now() - S.mg.enT) / 1000));
