@@ -419,8 +419,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 .kgBtn:active{transform:scale(.95)}
 #kgMeldB{width:230px;height:100px;border-radius:50px;background:linear-gradient(#7fd6ff,#2f8fe0);border:6px solid #f6e4c8;box-shadow:0 0 0 4px #7a4a2a,0 6px 0 4px rgba(0,0,0,.25);color:#fff;font-size:42px;font-weight:800;display:flex;align-items:center;justify-content:center;text-shadow:0 3px 0 #1d5a99;cursor:pointer;box-sizing:border-box}
 #kgMeldB.off{opacity:.35;filter:grayscale(.7);pointer-events:none}
-#kgSort{left:300px;top:690px;background:rgba(60,35,20,.8);color:#ffe7b8;border:3px solid #f2c27a;border-radius:20px;font-size:22px;font-weight:800;padding:6px 14px;cursor:pointer}
-#kgPts{left:260px;top:880px;background:rgba(60,35,20,.85);color:#fff;border:3px solid #f2c27a;border-radius:18px;font-size:26px;font-weight:800;padding:4px 16px;white-space:nowrap}
+#kgSort{left:392px;top:572px;background:rgba(60,35,20,.8);color:#ffe7b8;border:3px solid #f2c27a;border-radius:20px;font-size:22px;font-weight:800;padding:6px 14px;cursor:pointer}
+#kgPts{left:392px;top:508px;background:rgba(60,35,20,.85);color:#fff;border:3px solid #f2c27a;border-radius:18px;font-size:26px;font-weight:800;padding:4px 16px;white-space:nowrap}
 #kgPts b{color:#ffe066}
 #kgDisW,#kgDisL{pointer-events:none}#kgDisW.can,#kgDisL.can{pointer-events:auto;cursor:pointer}#kgDisW.can{border-radius:14px;animation:kgCan 1.2s ease-in-out infinite}
 @keyframes kgCan{50%{box-shadow:0 0 0 6px #ffe066,0 0 22px 8px rgba(255,210,60,.8)}}
@@ -520,8 +520,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
   <div id="kgDisW" style="left:880px;top:276px;width:132px;height:184px"></div>
   <img id="kgDisL" alt="" style="left:864px;top:470px;width:164px">
   <div id="kgMelds" style="left:330px;top:525px;width:1020px;height:150px"></div>
-  <img id="kgAva" alt="" style="left:14px;top:560px;width:262px;filter:drop-shadow(0 6px 6px rgba(60,30,10,.35));pointer-events:none">
-  <div class="kgPlate" id="kgP0" style="left:40px;top:830px;width:200px;height:96px"><b style="font-size:26px;margin-top:6px">คุณ</b><span></span></div>
+  <img id="kgAva" alt="" style="left:0px;top:548px;width:380px;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #9be04f) drop-shadow(0 0 5px #b8f06a);pointer-events:none">
+  <div class="kgPlate" id="kgP0" style="left:200px;top:828px;width:210px;height:100px"><b style="font-size:26px;margin-top:6px">คุณ</b><span></span></div>
   <div id="kgPts">แต้มในมือ <b>0</b></div>
   <div id="kgSort">🔀 เรียงไพ่</div>
   <div id="kgHand" style="left:0;top:0;width:1672px;height:941px;pointer-events:none"></div>
@@ -1948,8 +1948,8 @@ const Dress = (() => {
     return Promise.all([load(B[0]), load(H[0])]).then(([bi, hi]) => {
       const bw = bm[2], bh = bw * bi.naturalHeight / bi.naturalWidth, bl = CX - bm[0], bt = FEET - bh, hl = CX + HEADX - hm[0], ht = bt + bm[1] + NECK - hm[1], hw = H[1], hh = hw * hi.naturalHeight / hi.naturalWidth;
       const top = ht - 6, bottom = bt + bh * .42, W = 300, Hh = bottom - top, cx = CX + 4, sc = W / Math.max(Hh, 1) * 1;
-      const CW = 320, CH = 400; const c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d');
-      const s = CH / (bt + bh * .52 - top), ox = CW / 2 - (CX + 6) * s, oy = 4 - top * s;
+      const CW = 360, CH = 360; const c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d');
+      const s = Math.min((CH - 8) / (bt + bh * .25 - top), (CW - 4) / (hw - 30)), ox = CW / 2 - (hl + hw / 2) * s, oy = 8 - top * s;
       g.drawImage(hi, ox + hl * s, oy + ht * s, hw * s, hh * s);
       g.drawImage(bi, ox + bl * s, oy + bt * s, bw * s, bh * s);
       g.save(); g.beginPath(); g.rect(0, 0, CW, oy + (ht + hm[1] - 4) * s); g.clip(); g.drawImage(hi, ox + hl * s, oy + ht * s, hw * s, hh * s); g.restore();
