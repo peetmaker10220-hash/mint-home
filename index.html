@@ -596,7 +596,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
     <li>เล่น 4 คน แจกคนละ 7 ใบ — แต้ม: A = 1, 2–10 ตามหน้าไพ่, J Q K = 10</li>
     <li>ตาของเรา: <b>จั่ว</b> จากกอง หรือกด<b>ดึง</b> (หรือแตะกองทิ้ง) เพื่อหยิบใบบนสุดของกองทิ้ง แล้วทิ้ง 1 ใบ • หรือ <b>ไหล</b> = ถ้าคนก่อนหน้าทิ้งไพ่เลขที่เรามี (เช่นทิ้ง 5 แล้วเรามี 5) ลงตามได้เลยโดยไม่ต้องจั่ว แล้วจบตา — คนที่ทิ้งใบนั้น (โดนไหล) ต้องจ่ายให้คนไหลใบละ 10 เหรียญ ⚡ → วางชุดได้ (ถ้ามี) → เลือก 1 ใบแล้วกด <b>ทิ้ง</b></li>
     <li><b>ตอง</b> = ไพ่เลขเดียวกัน 3–4 ใบ • <b>เรียง</b> = ดอกเดียวกันเรียงกัน 3 ใบขึ้นไป (A ต่อกับ 2 เท่านั้น)</li>
-    <li>ลง<b>เรียง/ตอง</b>ได้ = กินเงินคนรอบวง คนละ 10 🪙 • ได้เรียง/ตองตั้งแต่<b>แจกไพ่</b> = ชนะทันที (2 เท่า)</li>
+    <li>ลง<b>เรียง/ตอง</b>ได้ = กินเงินคนรอบวง คนละ 10 🪙</li>
     <li>กด <b>แคง</b> ได้ตอนเริ่มตา (ก่อนจั่ว) ถ้าคิดว่าแต้มในมือเราน้อยที่สุด → ถ้าน้อยที่สุดจริงได้ 2 เท่า! ถ้ามีคนแต้มน้อยกว่าหรือเท่า = <b>โดนสวน</b> เสีย 3 เท่า</li>
     <li>ถ้าวางชุด/ทิ้งจนไพ่หมดมือ = <b>น็อค</b> ชนะทันที ได้ 2 เท่า • กองจั่วหมด = คนแต้มน้อยสุดชนะ</li>
     <li>ลงเดิมพันตาละ 10 เหรียญ ชนะได้ +10 ต่อผู้เล่นที่แพ้ (2 เท่าถ้าแคงสำเร็จหรือน็อค)</li><li>เลือกได้ว่าจะเล่นคนเดียวกับบอท หรือสร้างห้องออนไลน์เล่นกับเพื่อน (เลือกเติมบอทในที่ว่างได้)</li></ul>
@@ -2178,8 +2178,6 @@ const KG = (() => {
     G = {id: Date.now() % 1e9, seats, n: seats.length, deck: d, dis: [], disP: [], hands: seats.map(() => []), melds: [], turn: 0, phase: 'draw', picked: -1, turns: 1, res: null, log: [], lid: 0};
     for (let i = 0; i < 7; i++) for (let p = 0; p < G.n; p++) G.hands[p].push(G.deck.pop());
     G.dis.push(G.deck.pop()); G.disP.push(-1); logE({k: 'deal'});
-    for (let i = 0; i < G.n; i++) { const p = i, m = findMelds(G.hands[p]);   // ได้เรียง/ตองตั้งแต่แจก → ชนะทันที
-      if (m.length) { const type = meldType(m[0]); logE({k: 'meld0', p, type}); endGame('deal', p); G.res.mt = type; break; } }
   }
   function logE(e) { e.id = ++G.lid; G.log.push(e); if (G.log.length > 8) G.log.shift(); }
   function act(p, a) {
@@ -2232,12 +2230,12 @@ const KG = (() => {
     const L = lvl(), h = G.hands[p], hp = handPts(h), rnd = Math.random;
     if (L === 0) {   // 🐔 ไก่: เล่นมั่ว พลาดบ่อย
       if (G.phase === 'draw') {
-        if (hp <= 3 || (hp <= 16 && G.turns > 6 && rnd() < .12)) return {t: 'kang'};
+        if (hp <= 2 || (hp <= 18 && G.turns > 5 && rnd() < .15)) return {t: 'kang'};
         const top = G.dis[G.dis.length - 1];
-        if (top !== undefined && rnd() < .4) { const m = h.filter(c => R(c) === R(top)); if (m.length) return {t: 'lai', cs: m}; }
+        if (top !== undefined && rnd() < .3) { const m = h.filter(c => R(c) === R(top)); if (m.length) return {t: 'lai', cs: m}; }
         return {t: 'draw'};
       }
-      const ms = findMelds(h); if (ms.length && rnd() < .5) return {t: 'meld', cs: ms[0]};
+      const ms = findMelds(h); if (ms.length && rnd() < .4) return {t: 'meld', cs: ms[0]};
       const ok = h.filter(c => !(c === G.picked && h.length > 1)); let best = ok[Math.floor(rnd() * ok.length)];
       if (rnd() < .4) { best = ok[0]; for (const c of ok) if (pts(c) > pts(best)) best = c; }
       return {t: 'dis', c: best};
@@ -2246,40 +2244,40 @@ const KG = (() => {
       if (G.phase === 'draw') {
         if (hp <= 2 || (hp <= 7 && G.turns > 14 && rnd() < .3) || (hp <= 14 && G.turns > 8 && rnd() < .05)) return {t: 'kang'};
         const top = G.dis[G.dis.length - 1];
-        if (top !== undefined) { const m = h.filter(c => R(c) === R(top)); if (m.length && rnd() < .55) return {t: 'lai', cs: m};
-          if (rnd() < .25 && findMelds(h.concat(top)).some(ms => ms.includes(top))) return {t: 'take'}; }
+        if (top !== undefined) { const m = h.filter(c => R(c) === R(top)); if (m.length && rnd() < .45) return {t: 'lai', cs: m};
+          if (rnd() < .15 && findMelds(h.concat(top)).some(ms => ms.includes(top))) return {t: 'take'}; }
         return {t: 'draw'};
       }
-      const ms = findMelds(h); if (ms.length && rnd() < .8) return {t: 'meld', cs: ms[0]};
-      let best = h[0], bs = -1e9; for (const c of h) { if (c === G.picked && h.length > 1) continue; const sc = pts(c) * .8 - useful(c, h) * .25 + rnd() * 6; if (sc > bs) { bs = sc; best = c; } }
+      const ms = findMelds(h); if (ms.length && rnd() < .7) return {t: 'meld', cs: ms[0]};
+      let best = h[0], bs = -1e9; for (const c of h) { if (c === G.picked && h.length > 1) continue; const sc = pts(c) * .8 - useful(c, h) * .2 + rnd() * 8; if (sc > bs) { bs = sc; best = c; } }
       return {t: 'dis', c: best};
     }
     if (L === 3 && G.phase === 'draw') {   // 👻 ผีพนัน: แคงเมื่อแน่ใจว่าแต้มน้อยกว่าทุกคน
       const others = G.hands.map((x, q) => q === p ? 1e9 : handPts(x)), minO = Math.min(...others);
-      if (hp < minO && (hp <= 12 || G.deck.length < 10 || G.turns > 8)) return {t: 'kang'};
+      if (hp < minO - 1 && (hp <= 10 || G.deck.length < 8 || G.turns > 10) && rnd() < .8) return {t: 'kang'};
       const top = G.dis[G.dis.length - 1];
-      if (top !== undefined) { const m = h.filter(c => R(c) === R(top)); if (m.length) return {t: 'lai', cs: m};
+      if (top !== undefined) { const m = h.filter(c => R(c) === R(top)); if (m.length && rnd() < .85) return {t: 'lai', cs: m};
         const h2 = h.concat(top); if (findMelds(h2).some(ms => ms.includes(top)) || (pts(top) <= 2 && Math.max(...h.map(pts)) >= 8)) return {t: 'take'}; }
       return {t: 'draw'};
     }
     if (L === 3) {
       const ms = findMelds(h); if (ms.length) return {t: 'meld', cs: ms[0]};
       const nx = (p + 1) % G.n, nh = G.hands[nx];   // เลี่ยงทิ้งใบที่คนถัดไปไหลได้
-      let best = h[0], bs = -1e9; for (const c of h) { if (c === G.picked && h.length > 1) continue; const s = pts(c) * 1.5 - useful(c, h) * 1.3 - (nh.some(o => R(o) === R(c)) ? 8 : 0); if (s > bs) { bs = s; best = c; } }
+      let best = h[0], bs = -1e9; for (const c of h) { if (c === G.picked && h.length > 1) continue; const s = pts(c) * 1.5 - useful(c, h) * 1.3 - (nh.some(o => R(o) === R(c)) && rnd() < .6 ? 8 : 0) + rnd() * 1.5; if (s > bs) { bs = s; best = c; } }
       return {t: 'dis', c: best};
     }
     if (G.phase === 'draw') {
-      if (hp <= 4 || (hp <= 8 && G.turns > 10 && Math.random() < .5) || (hp <= 12 && G.deck.length < 8 && Math.random() < .4)) return {t: 'kang'};
+      if (hp <= 3 || (hp <= 8 && G.turns > 10 && Math.random() < .4) || (hp <= 12 && G.deck.length < 8 && Math.random() < .35) || (hp <= 15 && G.turns > 9 && Math.random() < .04)) return {t: 'kang'};
       const top = G.dis[G.dis.length - 1];
       if (top !== undefined) { const m = h.filter(c => R(c) === R(top));
         // ไหลถ้ามีเลขเดียวกัน (ยกเว้นตอนที่ใบนั้นเกือบเป็นตองอยู่แล้วและแต้มน้อย)
-        if (m.length && !(m.length >= 2 && pts(top) <= 3 && Math.random() < .5)) return {t: 'lai', cs: m};
+        if (m.length && rnd() < .85 && !(m.length >= 2 && pts(top) <= 3 && Math.random() < .5)) return {t: 'lai', cs: m};
         const nb = r => h.some(c => SU(c) === SU(top) && R(c) === r);
         if ((nb(R(top) - 1) && nb(R(top) + 1)) || (nb(R(top) - 1) && nb(R(top) - 2)) || (nb(R(top) + 1) && nb(R(top) + 2)) || (pts(top) <= 2 && Math.max(...h.map(pts)) >= 9)) return {t: 'take'}; }
       return {t: 'draw'};
     }
     const ms = findMelds(h); if (ms.length) return {t: 'meld', cs: ms[0]};
-    let best = h[0], bs = -1e9; for (const c of h) { if (c === G.picked && h.length > 1) continue; const s = pts(c) * 1.2 - useful(c, h) + Math.random(); if (s > bs) { bs = s; best = c; } }
+    let best = h[0], bs = -1e9; for (const c of h) { if (c === G.picked && h.length > 1) continue; const s = pts(c) * 1.2 - useful(c, h) * .85 + Math.random() * 3; if (s > bs) { bs = s; best = c; } }
     return {t: 'dis', c: best};
   }
   let botT = 0;
