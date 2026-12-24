@@ -2170,7 +2170,7 @@ const KG = (() => {
   const im = (id, key) => { $(id).src = A[key][0]; };
   // ฉากโต๊ะไพ่: [รูป, เก้าอี้ซ้าย(x,y เบาะ), เก้าอี้ขวา, ขอบโต๊ะบน] พิกัดในรูปต้นฉบับ
   const BGS = [['kg_bg2', [465, 452], [1673, 452], 237], ['kg_bg3', [502, 476], [1572, 476], 295], ['kg_bg4', [548, 492], [1602, 492], 330]];
-  let bgI = -1, Ws = 1672, dx = 0, OUT = 75, RAISE = 95;
+  let bgI = -1, Ws = 1672, dx = 0, OUT = 15, RAISE = 95;
   function setBg(i) { i = (i >= 0 && i < BGS.length) ? i : 0; if (i === bgI) return; bgI = i; im('#kgBg', BGS[i][0]); $('#kgBlur').style.backgroundImage = `url(${A[BGS[i][0]][0]})`; fit(); }
   '#kgDeck,#kgDeckN,#kgArrow,#kgDisW,#kgDisL,#kgMelds,#kgMsg'.split(',').forEach(q => $(q).classList.add('kgTy'));
   const outer = $('#kgOuter');
@@ -2394,14 +2394,18 @@ const KG = (() => {
     DECKP[1] = 318 + ty; DISP[1] = 318 + ty;
     // ปุ่ม: จอกว้างจัดเป็นตาราง 2x2 มุมขวาล่าง (เว้นที่ให้ตัวละครฝั่งขวานั่งเก้าอี้), จอปกติเรียงแนวตั้ง
     // ปุ่มเป็นตาราง 2x2 มุมขวาล่าง (ไม่ทับไพ่ในมือ และเว้นเก้าอี้ฝั่งขวาให้ตัวละครนั่ง)
-    const grid = true, BP = {kgBKang: [1272, 768, 196], kgBDraw: [1470, 760, 196], kgMeldB: [1474, 764, 188], kgBTake: [1272, 852, 196], kgBPick: [1470, 852, 196], kgBDis: [1474, 856, 188]};
+    // ขนาดปุ่มตามพื้นที่ว่างระหว่างไพ่ในมือกับขอบจอขวา (และใต้ป้ายชื่อฝั่งขวา)
+    const grid = true, aw = 1666 + dx - 1272, bW = Math.min(330, (aw - 10) / 2), bH = bW * .424, top3 = (B[2][1] * sc - RAISE - 20) + 118;
+    const r2 = 935 - bH, r1 = Math.max(top3, r2 - bH - 10), cA = 1272 - dx, cB = cA + bW + 10;
+    const BP = {kgBKang: [cA + bW * .08, r1 + bH * .1, bW * .84], kgBDraw: [cB, r1, bW], kgMeldB: [cB + 4, r1 + 4, bW - 8], kgBTake: [cA, r2, bW], kgBPick: [cB, r2, bW], kgBDis: [cB + 4, r2 + 4, bW - 8]};
     for (const id in BP) Object.assign($('#' + id).style, {left: BP[id][0] + 'px', top: BP[id][1] + 'px', width: BP[id][2] + 'px', height: id === 'kgBKang' ? '' : BP[id][2] * .424 + 'px'});
+    $('#kgMeldB').style.fontSize = Math.round(bH * .38) + 'px';
     // ตัวละครซ้าย/ขวา นั่งบนเก้าอี้ของฉาก ป้ายชื่อบังเบาะ
     [[1, B[1]], [3, B[2]]].forEach(([sl, [cx, cy]]) => {
       let x = X(cx + (sl === 1 ? -OUT : OUT)), y = cy * sc; x = sl === 1 ? Math.max(x, 150 - dx) : Math.min(x, (grid ? 1522 : 1262) + dx);   // ฝั่งขวาไม่ให้ทับปุ่ม
       const c = $('#kgC' + sl), w = 262, ck = A[`kc_${G && seatAt(sl) >= 0 ? chOf(sl) : SLOT_CH[sl]}0`], h = w * ck[2] / ck[1];
       Object.assign(c.style, {left: x - w / 2 + 'px', top: y - RAISE - h + 'px', width: w + 'px'});
-      const P = $('#kgP' + sl), pl = x - 115, pt = y - 58; Object.assign(P.style, {left: pl + 'px', top: pt + 'px'});
+      const P = $('#kgP' + sl), pl = x - 115, pt = y - RAISE - 20; Object.assign(P.style, {left: pl + 'px', top: pt + 'px'});
       const Q = $('#kgQ' + sl); Object.assign(Q.style, {left: (sl === 1 ? pl - 29 : pl + 230 - 55) + 'px', top: pt - 37 + 'px'});
       const T = document.querySelector(`.kgTap[data-s="${sl}"]`); Object.assign(T.style, {left: x - 130 + 'px', top: y - RAISE - h + 'px', height: h - 30 + 'px'});
       SEATXY[sl][0] = x; SEATXY[sl][1] = y - 100; FACEXY[sl][0] = x; FACEXY[sl][1] = y - RAISE - h * .7; REVX[sl] = [sl === 1 ? x - 140 : x - 260, y + 120];
