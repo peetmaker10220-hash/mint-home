@@ -1492,7 +1492,7 @@ const Music = (() => {
     snow:    {bpm: 58, ch: [[57, m9], [65, M9], [60, M9], [64, m9], [62, m9], [65, M9], [64, S4], [64, D9]], arp: 'wave', mel: .32},
     house:   {bpm: 62, ch: [[65, M9], [64, m9], [62, m9], [60, M6], [58, M9], [57, m9], [62, m9], [67, S4]], arp: 'wave', mel: .36},
     kitchen: {bpm: 82, ch: [[60, M6], [57, m9], [62, m9], [67, D9], [60, M6], [64, m9], [65, M9], [67, S4]], arp: 'bounce', mel: .5},
-    match:   {bpm: 86, ch: [[62, M9], [59, m9], [64, m9], [69, D9], [62, M9], [66, m9], [67, M9], [69, S4]], arp: 'bounce', mel: .52},
+    match:   {bpm: 128, ch: [[60, M6], [67, D9], [69, m9], [65, M6], [60, M6], [62, m9], [65, M6], [67, D9]], arp: 'bounce', mel: .72, drums: 2, lead: 'pluck', vol: .7},   // สนุก ร่าเริง
     dress:   {bpm: 74, ch: [[65, M9], [67, D9], [64, m9], [69, m9], [62, m9], [67, S4], [60, M9], [60, M6]], arp: 'up', mel: .45},
     kang:    {bpm: 112, ch: [[62, m9], [67, D9], [60, M9], [57, m9], [62, m9], [67, D9], [64, m9], [57, D9]], arp: 'bounce', mel: .55, drums: 1, vol: .45},
   };
@@ -1504,6 +1504,10 @@ const Music = (() => {
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(9000, f * 6), t); lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 1.5), t + d);
     for (const [m, dt, v] of [[1, -3, 1], [1, 3, .8], [2, 0, .18], [4, 0, .04]]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * m; o.detune.value = dt; const og = ctx.createGain(); og.gain.value = v; o.connect(og).connect(lp); o.start(t); o.stop(t + d + .1); }
     lp.connect(g).connect(out);
+  }
+  function pluck(f, t, d, vol) {   // มาริมบา/ระฆังใสๆ เด้งๆ
+    [[1, 1], [4, .28], [2.01, .18]].forEach(([r, a]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = r === 1 ? 'triangle' : 'sine'; o.frequency.value = f * r;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d * (r === 1 ? 1 : .4)); o.connect(g).connect(bus); o.start(t); o.stop(t + d + .05); });
   }
   function pad(fs, t, d, vol) {
     const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + d * .3); g.gain.linearRampToValueAtTime(vol * .8, t + d * .75); g.gain.linearRampToValueAtTime(0, t + d);
@@ -1526,11 +1530,17 @@ const Music = (() => {
     if (!ctx || !cur) return;
     const sc = SC[cur], e8 = 60 / sc.bpm / 2;   // โน้ตเขบ็ต 1 ชั้น
     while (nextT < ctx.currentTime + .3) {
-      const nb = sc.ch.length, bar = Math.floor(step / 8) % nb, [root, iv] = sc.ch[bar], s = step % 8, t = nextT, sw = s % 2 ? e8 * .12 : 0;   // สวิงเล็กน้อย
+      const nb = sc.ch.length, bar = Math.floor(step / 8) % nb, [root, iv] = sc.ch[bar], s = step % 8, t = nextT, sw = s % 2 && !sc.lead ? e8 * .12 : 0;   // สวิงเล็กน้อย
       const ch = iv.map(x => root + x);
-      if (s === 0) { pad(ch.slice(0, 4).map(n => N(n - 12)), t, e8 * 8.2, .016); bass(N(root - 24), t, e8 * 6, .11); }
+      if (s === 0) { pad(ch.slice(0, 4).map(n => N(n - 12)), t, e8 * 8.2, sc.drums === 2 ? .01 : .016); if (sc.drums !== 2) bass(N(root - 24), t, e8 * 6, .11); }
       if (s === 4 && sc.arp === 'bounce') bass(N(root - 24 + 7), t, e8 * 3, .06);
-      if (sc.drums) {   // กลองเบาๆ ให้จังหวะมันๆ
+      if (sc.drums === 2) {   // จังหวะสนุกเด้งๆ: กระเดื่องทุกจังหวะ ตบมือ เขย่าแชคเกอร์ เบสกระโดดอ็อกเทฟ
+        if (s % 2 === 0) kick(t);
+        if (s === 2 || s === 6) { snare(t); snare(t + .012); }
+        hat(t, s % 2 ? .03 : .012); if (s % 2) hat(t + e8 * .5, .01);
+        bass(N(root - 24 + (s % 2 ? 12 : 0)), t, e8 * .9, .085);
+        if (s === 7 && bar % 2) pluck(N(root + 24), t, .25, .05);
+      } else if (sc.drums) {   // กลองเบาๆ ให้จังหวะมันๆ
         if (s === 0 || s === 4 || (s === 7 && bar % 2)) kick(t);
         if (s === 2 || s === 6) snare(t);
         hat(t + sw, s % 2 ? .012 : .02);
@@ -1538,9 +1548,11 @@ const Music = (() => {
       }
       // อาร์เปจจิโอเปียโนเบาๆ
       const ord = sc.arp === 'up' ? [0, 1, 2, 3, 4, 3, 2, 1] : sc.arp === 'wave' ? [0, 2, 1, 3, 2, 4, 3, 1] : [0, 2, 3, 2, 1, 2, 3, 4];
-      if (sc.arp !== 'wave' || s % 2 === 0) epiano(N(ch[ord[s]] - (sc.arp === 'bounce' ? 0 : 12)), t + sw, e8 * 3, .028);
+      if (sc.lead === 'pluck') { if (s % 2 === 0) pluck(N(ch[ord[s]]), t, e8 * 1.5, .03); }
+      else if (sc.arp !== 'wave' || s % 2 === 0) epiano(N(ch[ord[s]] - (sc.arp === 'bounce' ? 0 : 12)), t + sw, e8 * 3, .028);
       const m = mel[step % mel.length];
-      if (m) { const deg = PENTA[m.i % 5] + 12 * Math.floor(m.i / 5); epiano(N(48 + (root % 12 > 7 ? root % 12 - 12 : root % 12) * 0 + deg + 12), t + sw, e8 * m.l * 2.2, .075); }
+      if (m && sc.lead === 'pluck') { const deg = PENTA[m.i % 5] + 12 * Math.floor(m.i / 5); pluck(N(60 + deg), t, e8 * m.l * 1.2, .085); }
+      else if (m) { const deg = PENTA[m.i % 5] + 12 * Math.floor(m.i / 5); epiano(N(48 + (root % 12 > 7 ? root % 12 - 12 : root % 12) * 0 + deg + 12), t + sw, e8 * m.l * 2.2, .075); }
       nextT += e8; step++;
     }
   }
