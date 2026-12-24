@@ -452,7 +452,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 .kgTurn{box-shadow:0 0 0 0 transparent}
 #hStart span{position:absolute;left:14%;right:30%;top:22%;bottom:30%;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:900;color:#fff;-webkit-text-stroke:2px #8a3d10;text-shadow:0 4px 0 #8a3d10,0 0 6px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
 #hStart img{width:100%;display:block;pointer-events:none}
-#muteBtn{position:fixed;right:6px;top:46%;opacity:.8;z-index:80;width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,230,190,.9);background:rgba(60,35,20,.55);font-size:20px;line-height:1;cursor:pointer;padding:0}
+#muteBtn{position:fixed;right:max(4px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));z-index:80;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,230,190,.6);background:rgba(40,24,16,.4);font-size:14px;line-height:1;cursor:pointer;padding:0;opacity:.55}#muteBtn:hover{opacity:1}
 </style>
 </head>
 <body>
@@ -1422,75 +1422,88 @@ $('#fix').addEventListener('click', e => {
 let spotC = -1;
 setInterval(() => { const c = Math.floor(S.coins); if (c !== spotC) { spotC = c; renderSpots(); } }, 1000);
 
-/* =================== ดนตรีประกอบ (สังเคราะห์เสียงสด ไม่ต้องโหลดไฟล์) =================== */
+/* =================== ดนตรีประกอบ (เปียโนนุ่มๆ + เสียงก้อง สังเคราะห์สด ไม่ต้องโหลดไฟล์) =================== */
 const Music = (() => {
-  let ctx = null, master = null, cur = null, want = 'home', timer = 0, step = 0, nextT = 0;
+  let ctx = null, master = null, bus = null, cur = null, want = 'home', timer = 0, step = 0, nextT = 0;
   S.mute = !!S.mute;
-  const N = n => 440 * Math.pow(2, (n - 69) / 12);
-  // แต่ละฉาก: ความเร็ว, คอร์ด (โน้ตราก + ชนิด), สเกลทำนอง, เสียงเครื่องดนตรี
-  const MAJ = [0, 4, 7], MIN = [0, 3, 7], M7 = [0, 4, 7, 11], m7 = [0, 3, 7, 10];
+  const VOL = .55, N = n => 440 * Math.pow(2, (n - 69) / 12);
+  // คอร์ด: [โน้ตราก, ช่วงเสียง] — ใช้คอร์ด 7/9 ให้ฟังนุ่ม
+  const M9 = [0, 4, 7, 11, 14], m9 = [0, 3, 7, 10, 14], D9 = [0, 4, 7, 10, 14], M6 = [0, 4, 7, 9, 14], S4 = [0, 5, 7, 10, 14];
   const SC = {
-    home:  {bpm: 76,  ch: [[60, M7], [57, m7], [65, M7], [67, MAJ]], scale: [0, 2, 4, 7, 9], lead: 'bell', pad: .05, dens: .55, oct: 72},
-    snow:  {bpm: 66,  ch: [[57, m7], [65, M7], [60, MAJ], [64, MIN]], scale: [0, 2, 3, 7, 9], lead: 'bell', pad: .05, dens: .45, oct: 72},
-    house: {bpm: 70,  ch: [[65, M7], [64, m7], [62, m7], [67, MAJ]], scale: [0, 2, 4, 7, 9], lead: 'harp', pad: .045, dens: .5, oct: 69},
-    kitchen: {bpm: 112, ch: [[60, MAJ], [65, MAJ], [67, MAJ], [60, MAJ]], scale: [0, 2, 4, 5, 7, 9], lead: 'pluck', pad: .03, dens: .75, oct: 72, bass: 1},
-    match: {bpm: 124, ch: [[62, MAJ], [67, MAJ], [64, MIN], [69, MAJ]], scale: [0, 2, 4, 7, 9], lead: 'pluck', pad: .03, dens: .8, oct: 74, bass: 1},
-    dress: {bpm: 96,  ch: [[65, M7], [67, MAJ], [64, m7], [69, m7]], scale: [0, 2, 4, 7, 9, 11], lead: 'bell', pad: .04, dens: .65, oct: 76},
-    kang:  {bpm: 92,  ch: [[62, m7], [67, [0, 4, 7, 10]], [60, M7], [57, m7]], scale: [0, 2, 3, 5, 7, 9, 10], lead: 'harp', pad: .04, dens: .6, oct: 70, bass: 1},
+    home:    {bpm: 68, ch: [[60, M9], [57, m9], [62, m9], [67, S4], [64, m9], [57, m9], [65, M9], [67, D9]], arp: 'up', mel: .42},
+    snow:    {bpm: 58, ch: [[57, m9], [65, M9], [60, M9], [64, m9], [62, m9], [65, M9], [64, S4], [64, D9]], arp: 'wave', mel: .32},
+    house:   {bpm: 62, ch: [[65, M9], [64, m9], [62, m9], [60, M6], [58, M9], [57, m9], [62, m9], [67, S4]], arp: 'wave', mel: .36},
+    kitchen: {bpm: 82, ch: [[60, M6], [57, m9], [62, m9], [67, D9], [60, M6], [64, m9], [65, M9], [67, S4]], arp: 'bounce', mel: .5},
+    match:   {bpm: 86, ch: [[62, M9], [59, m9], [64, m9], [69, D9], [62, M9], [66, m9], [67, M9], [69, S4]], arp: 'bounce', mel: .52},
+    dress:   {bpm: 74, ch: [[65, M9], [67, D9], [64, m9], [69, m9], [62, m9], [67, S4], [60, M9], [60, M6]], arp: 'up', mel: .45},
+    kang:    {bpm: 70, ch: [[62, m9], [67, D9], [60, M9], [57, m9], [62, m9], [67, D9], [64, m9], [57, D9]], arp: 'wave', mel: .4},
   };
+  const PENTA = [0, 2, 4, 7, 9];
   let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  function tone(f, t, d, type, vol, a = .01) {
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    o.connect(g).connect(master); o.start(t); o.stop(t + d + .05);
+  // เปียโนไฟฟ้านุ่มๆ: sine 2 ตัวจูนต่างกันเล็กน้อย + เสียงกระทบเบาๆ
+  function epiano(f, t, d, vol, out = bus) {
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(vol * .35, t + .35); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(9000, f * 6), t); lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 1.5), t + d);
+    for (const [m, dt, v] of [[1, -3, 1], [1, 3, .8], [2, 0, .18], [4, 0, .04]]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * m; o.detune.value = dt; const og = ctx.createGain(); og.gain.value = v; o.connect(og).connect(lp); o.start(t); o.stop(t + d + .1); }
+    lp.connect(g).connect(out);
   }
-  function lead(kind, f, t, vol) {
-    if (kind === 'bell') { tone(f, t, 1.4, 'sine', vol); tone(f * 2, t, .6, 'sine', vol * .25); tone(f * 3, t, .3, 'triangle', vol * .08); }
-    else if (kind === 'harp') { tone(f, t, 1.1, 'triangle', vol); tone(f * 2, t, .4, 'sine', vol * .2); }
-    else { tone(f, t, .35, 'triangle', vol * 1.1, .005); tone(f * 2, t, .15, 'square', vol * .05, .005); }
+  function pad(fs, t, d, vol) {
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + d * .3); g.gain.linearRampToValueAtTime(vol * .8, t + d * .75); g.gain.linearRampToValueAtTime(0, t + d);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.connect(g).connect(bus);
+    fs.forEach(f => { for (const dt of [-6, 6]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = dt; o.connect(lp); o.start(t); o.stop(t + d + .1); } });
   }
-  // ทำนองแต่ละฉากสุ่มแบบคงที่ (seed ตามชื่อฉาก) จึงวนซ้ำเป็นเพลงเดิมทุกครั้ง
-  let pattern = [];
+  function bass(f, t, d, vol) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(bus); o.start(t); o.stop(t + d + .1); }
+  // ทำนอง: เดินทีละขั้นในสเกลเพนทาโทนิก มีช่วงพักหายใจ วนซ้ำเป็นเพลงเดิม
+  let mel = [];
   function build(name) {
-    const sc = SC[name]; seed = [...name].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 2147483646 + 1; pattern = [];
-    let idx = 2;
-    for (let i = 0; i < 64; i++) {   // 4 คอร์ด × 16 ช่อง (โน้ตเขบ็ต 1 ชั้น)
-      const on = i % 4 === 0 ? rnd() < .9 : i % 2 === 0 ? rnd() < sc.dens : rnd() < sc.dens * .35;
-      if (on) { idx = Math.max(0, Math.min(sc.scale.length * 2 - 1, idx + Math.round((rnd() - .5) * 4))); pattern.push(idx); } else pattern.push(-1);
+    const sc = SC[name]; seed = [...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 2147483646, 11) + 1; mel = [];
+    let idx = 7; const len = sc.ch.length * 8;
+    for (let i = 0; i < len; i++) {
+      const pos = i % 16, phraseEnd = pos >= 13;
+      let on = !phraseEnd && (i % 2 === 0 ? rnd() < sc.mel + .25 : rnd() < sc.mel * .35);
+      if (on) { const r = rnd(); idx += r < .35 ? 1 : r < .7 ? -1 : r < .85 ? 2 : -2; idx = Math.max(3, Math.min(12, idx)); mel.push({i: idx, l: rnd() < .3 ? 3 : 2}); } else mel.push(null);
     }
   }
   function tick() {
     if (!ctx || !cur) return;
-    const sc = SC[cur], spb = 60 / sc.bpm / 4;
-    while (nextT < ctx.currentTime + .25) {
-      const bar = Math.floor(step / 16) % 4, [root, q] = sc.ch[bar], s = step % 16, t = nextT;
-      if (s === 0) { q.forEach(iv => tone(N(root + iv - 12), t, spb * 16 * .95, 'sine', sc.pad, .4)); }
-      if (sc.bass && s % 8 === 0) tone(N(root - 24), t, spb * 6, 'triangle', .09, .01);
-      if (sc.bass && s % 8 === 4) tone(N(root - 24 + 7), t, spb * 3, 'triangle', .06, .01);
-      const p = pattern[step % 64];
-      if (p >= 0) { const n = sc.scale.length, deg = sc.scale[p % n] + 12 * Math.floor(p / n), base = sc.oct - 12 + ((root % 12) - 0);
-        lead(sc.lead, N(sc.oct - 12 + (root - 60) % 12 + deg + (root - 60 < 0 ? 12 : 0)), t, .07); }
-      nextT += spb; step++;
+    const sc = SC[cur], e8 = 60 / sc.bpm / 2;   // โน้ตเขบ็ต 1 ชั้น
+    while (nextT < ctx.currentTime + .3) {
+      const nb = sc.ch.length, bar = Math.floor(step / 8) % nb, [root, iv] = sc.ch[bar], s = step % 8, t = nextT, sw = s % 2 ? e8 * .12 : 0;   // สวิงเล็กน้อย
+      const ch = iv.map(x => root + x);
+      if (s === 0) { pad(ch.slice(0, 4).map(n => N(n - 12)), t, e8 * 8.2, .016); bass(N(root - 24), t, e8 * 6, .11); }
+      if (s === 4 && sc.arp === 'bounce') bass(N(root - 24 + 7), t, e8 * 3, .06);
+      // อาร์เปจจิโอเปียโนเบาๆ
+      const ord = sc.arp === 'up' ? [0, 1, 2, 3, 4, 3, 2, 1] : sc.arp === 'wave' ? [0, 2, 1, 3, 2, 4, 3, 1] : [0, 2, 3, 2, 1, 2, 3, 4];
+      if (sc.arp !== 'wave' || s % 2 === 0) epiano(N(ch[ord[s]] - (sc.arp === 'bounce' ? 0 : 12)), t + sw, e8 * 3, .028);
+      const m = mel[step % mel.length];
+      if (m) { const deg = PENTA[m.i % 5] + 12 * Math.floor(m.i / 5); epiano(N(48 + (root % 12 > 7 ? root % 12 - 12 : root % 12) * 0 + deg + 12), t + sw, e8 * m.l * 2.2, .075); }
+      nextT += e8; step++;
     }
+  }
+  function makeVerb() {   // ห้องก้อง (impulse สังเคราะห์)
+    const len = ctx.sampleRate * 2.6, buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    const cv = ctx.createConvolver(); cv.buffer = buf; return cv;
   }
   function ensure() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return true; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = S.mute ? 0 : .6;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; master.connect(lp).connect(ctx.destination);
-    timer = setInterval(tick, 90); return true;
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = S.mute ? 0 : VOL; master.connect(ctx.destination);
+    bus = ctx.createGain(); const dry = ctx.createGain(); dry.gain.value = .7; const wet = ctx.createGain(); wet.gain.value = .45; const verb = makeVerb();
+    // ดีเลย์เบาๆ ให้ฟังลอยๆ
+    const dl = ctx.createDelay(1); dl.delayTime.value = .38; const fb = ctx.createGain(); fb.gain.value = .22; const dlv = ctx.createGain(); dlv.gain.value = .18; const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2500;
+    bus.connect(dry).connect(master); bus.connect(verb).connect(wet).connect(master); bus.connect(dl); dl.connect(dlp).connect(fb).connect(dl); dlp.connect(dlv).connect(master);
+    timer = setInterval(tick, 100); return true;
   }
   function play(name) {
     want = name; if (!ctx) return; if (cur === name) return;
-    // ค่อยๆ เบาลงแล้วเปลี่ยนเพลง
-    const g = master.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .35);
-    setTimeout(() => { cur = name; build(name); step = 0; nextT = ctx.currentTime + .05; const t2 = ctx.currentTime; master.gain.cancelScheduledValues(t2); master.gain.setValueAtTime(0, t2); master.gain.linearRampToValueAtTime(S.mute ? 0 : .6, t2 + .8); }, 380);
+    const g = master.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .6);
+    setTimeout(() => { cur = name; build(name); step = 0; nextT = ctx.currentTime + .05; const t2 = ctx.currentTime; master.gain.cancelScheduledValues(t2); master.gain.setValueAtTime(0, t2); master.gain.linearRampToValueAtTime(S.mute ? 0 : VOL, t2 + 1.5); }, 650);
   }
-  // เบราว์เซอร์อนุญาตให้เล่นเสียงหลังผู้ใช้แตะจอครั้งแรกเท่านั้น
   const unlock = () => { if (ensure() && !cur) play(want); };
   addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true);
   document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume(); });
-  function toggle() { S.mute = !S.mute; save(); if (master) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(S.mute ? 0 : .6, t + .3); } btn.textContent = S.mute ? '🔇' : '🎵'; }
+  function toggle() { S.mute = !S.mute; save(); if (master) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(S.mute ? 0 : VOL, t + .3); } btn.textContent = S.mute ? '🔇' : '🎵'; }
   const btn = document.createElement('button'); btn.id = 'muteBtn'; btn.textContent = S.mute ? '🔇' : '🎵'; btn.title = 'เปิด/ปิดเพลง';
   btn.onclick = e => { e.stopPropagation(); toggle(); }; document.body.appendChild(btn);
   return {play, toggle};
