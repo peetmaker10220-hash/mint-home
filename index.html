@@ -331,7 +331,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 .mCust .pat i{display:block;height:100%;background:linear-gradient(#ffe066,#f5b41c)}
 .mCust.hi .ord{border-color:#ffb733;transform:translateX(-50%) scale(1.08)}
 .mCell{width:128px;height:115px;display:flex;align-items:center;justify-content:center;border-radius:16px}
-.mCell img{max-width:110px;max-height:100px;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.2))}
+.mCell img{width:118px;height:108px;object-fit:contain;max-width:none;max-height:none;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.2))}
 .mCell .lv{position:absolute;right:4px;bottom:2px;font-size:17px;font-weight:800;color:#8a4a20}
 .mCell.hi{background:rgba(255,210,100,.55)}
 .mCell.new img{animation:pop2 .4s}
@@ -352,6 +352,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #mInv .g div img{max-width:100px;max-height:96px;pointer-events:none}
 #mInv .g div.e{background:#f6ead8;border-style:dashed;cursor:default}
 #mInv .x{position:absolute;right:-20px;top:-20px;width:66px;height:66px;border-radius:50%;background:#e9b77c;border:5px solid #8a5a2e;color:#5a2e08;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#mStage .mGift{position:absolute;z-index:30;font-size:72px;pointer-events:none;filter:drop-shadow(0 0 10px #fff) drop-shadow(0 4px 4px rgba(0,0,0,.35))}
 #mFridgeCD{left:16px;top:300px;width:150px;text-align:center;font-size:24px;font-weight:800;color:#fff;text-shadow:0 2px 0 #3a2012}
 #mGhost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%) scale(1.2);display:none;filter:drop-shadow(0 8px 8px rgba(0,0,0,.4))}
 .mFloat{font-weight:800;font-size:40px;color:#ffe27a;text-shadow:0 2px 0 #6b4320,0 0 8px rgba(0,0,0,.5);pointer-events:none;animation:up 1.2s ease-out forwards;transform:translateX(-50%);white-space:nowrap;z-index:20}
@@ -1994,6 +1995,16 @@ const Match = (() => {
     }
     return true;
   }
+  // ---- รางวัลพิเศษเมื่อรวมได้ระดับ 3 ขึ้นไป (สุ่ม): พลังงาน หรือ เหรียญ ----
+  function bonus(i, lv) {
+    if (Math.random() > .1 + lv * .03) return;   // ระดับ 3 ≈ 19% ... ระดับ 9 ≈ 37%
+    const [x, y] = cellXY(i), en = Math.random() < .5, amt = en ? 1 + Math.floor(Math.random() * (lv - 1)) : Math.round((5 + Math.random() * 10) * lv * (lv - 1) / 2);
+    const g = document.createElement('div'); g.className = 'mGift'; g.textContent = en ? '⚡' : '🪙'; g.style.left = x + 'px'; g.style.top = y + 'px'; st.appendChild(g);
+    const [tx, ty] = en ? [770, 75] : [530, 75];
+    g.animate([{transform: 'translate(-50%,-50%) scale(.2)', offset: 0}, {transform: 'translate(-50%,-140%) scale(1.5)', offset: .3}, {transform: 'translate(-50%,-140%) scale(1.3)', offset: .55}, {left: tx + 'px', top: ty + 'px', transform: 'translate(-50%,-50%) scale(.6)', offset: 1}], {duration: 1300, easing: 'ease-in-out', fill: 'forwards'});
+    Music.sfx('sparkle'); mFloat(x, y - 10, en ? `🎁 ⚡+${amt}` : `🎁 🪙+${amt}`, en ? '#bff3ff' : '#ffe27a');
+    setTimeout(() => { g.remove(); if (en) { enTick(); S.mg.en += amt; } else S.coins += amt; save(); enUI(); Music.sfx('coin'); }, 1300);
+  }
   // ---- ข้อความ ----
   function mFloat(x, y, t, col) { const e = document.createElement('div'); e.className = 'mFloat'; e.style.position = 'absolute'; e.style.left = x + 'px'; e.style.top = y + 'px'; e.textContent = t; if (col) e.style.color = col; st.appendChild(e); setTimeout(() => e.remove(), 1200); }
   // เอฟเฟกต์ตอนรวมได้เลเวล 4 ขึ้นไป: วงแสง + ประกายกระจาย
@@ -2051,6 +2062,7 @@ const Match = (() => {
     if (b && a[0] === b[0] && a[1] === b[1]) {
       if (a[1] >= MAXLV) { toast('ขั้นสูงสุดแล้ว นำไปขายให้ลูกค้าได้เลย'); return; }
       board[j] = [a[0], a[1] + 1]; board[d.i] = null; drawCell(d.i); drawCell(j, 'merge'); Music.merge(a[0], a[1] + 1);
+      if (board[j][1] >= 3) bonus(j, board[j][1]);
       if (board[j][1] >= 4) { const [x, y] = cellXY(j); burst(x, y, board[j][1]); mFloat(x, y - 60, '✨ ' + CH[a[0]][1][a[1]] + ' ✨', ['', '', '', '', '#fff3b0', '#ffd0f4', '#fff', '#ffe08a', '#bdf3ff', '#fff6c2'][board[j][1]]); }
     } else { board[j] = a; board[d.i] = b; drawCell(d.i); drawCell(j); }
     keep();
