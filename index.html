@@ -406,6 +406,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #kgLobby .code{font-size:32px;color:#6b3a20;font-weight:700}
 #kgLobby .code b{font-size:60px;letter-spacing:10px;color:#c0502a;display:block}
 #kgLobby .hint{font-size:22px;color:#8a6a55;margin:6px 0}
+#kgPubList{background:#fbead2;border-radius:18px;padding:8px 10px;margin:10px 0;min-height:150px;max-height:330px;overflow:auto;text-align:left}
+#kgPubList .e{color:#8a6a55;font-size:24px;text-align:center;padding:40px 0}
+#kgPubList .r{display:flex;align-items:center;gap:10px;background:#fff7ea;border:3px solid #e2b783;border-radius:16px;padding:8px 12px;margin:6px 0;font-size:24px;color:#5b3a28}
+#kgPubList .r img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 8%;background:#fbe3c0}
+#kgPubList .r .n{flex:1;font-weight:800;line-height:1.15}#kgPubList .r .n small{display:block;font-weight:600;font-size:18px;color:#8a6a55}
+#kgPubList .r button{font:inherit;font-size:24px;font-weight:800;border:0;border-radius:16px;padding:8px 18px;color:#fff;background:linear-gradient(#8fdc5a,#3f9e2c);cursor:pointer}
+#kgPubList .r button:disabled{background:#c9b8a6;cursor:default}
 #kgLbList{background:#fbead2;border-radius:18px;padding:10px 16px;margin:10px 0;font-size:26px;color:#5b3a28;text-align:left;min-height:80px}
 #kgLobby .bt{font-size:26px;color:#6b3a20;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center;margin-top:8px}
 #kgLobby .bt input{width:30px;height:30px}
@@ -586,9 +593,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
       <div class="lvT">ตัวละครของคุณ (ให้คนอื่นเห็นตอนเล่นออนไลน์)</div><div class="chp"></div>
       <div class="lvT">ความเก่งของบอท</div><div class="lvl"><b data-l="0">🐔 ไก่</b><b data-l="1">🐣 มือใหม่</b><b data-l="2">🎲 นักพนัน</b><b data-l="3">👻 ผีพนัน</b></div>
       <button class="lb g" id="kgLbSolo">🤖 เล่นคนเดียว <small>(เล่นกับบอท)</small></button>
-      <button class="lb b" id="kgLbHost">🌐 สร้างห้องออนไลน์</button>
+      <button class="lb b" id="kgLbPubB">🌍 ห้องสาธารณะ <small>(เข้าห้องที่เปิดรอ / สร้างห้องให้ใครก็เข้าได้)</small></button>
+      <button class="lb b" id="kgLbHost">🔒 สร้างห้องส่วนตัว <small>(ใช้รหัส)</small></button>
       <div class="jr"><input id="kgLbIn" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง 4 หลัก"><button class="lb p" id="kgLbJoin">เข้าห้อง</button></div>
       <button class="lb x" id="kgLbBack">กลับหน้าหลัก</button>
+    </div>
+    <div id="kgLbPub" style="display:none">
+      <div class="code" style="font-size:30px">🌍 ห้องสาธารณะ</div>
+      <div id="kgPubList"></div>
+      <button class="lb g" id="kgLbPubHost">➕ สร้างห้องสาธารณะ</button>
+      <button class="lb x" id="kgLbPubBack">ย้อนกลับ</button>
     </div>
     <div id="kgLbRoom" style="display:none">
       <div class="code">รหัสห้อง <b id="kgLbCode">----</b></div>
@@ -2161,7 +2175,12 @@ const FBROOM = (() => {
       leave() { left = true; base.off('value', cb); mine.onDisconnect().cancel(); return mine.remove(); },
     };
   }
-  return {init, join};
+  // รายชื่อห้องสาธารณะ: rooms/kang-pub/list/{code}
+  async function pubSet(code, info) { const c = await init(); if (!c) return null; const r = c.db.ref('rooms/kang-pub/list/' + code); r.onDisconnect().remove();
+    const put = v => r.set(Object.assign({}, v, {t: firebase.database.ServerValue.TIMESTAMP})).catch(() => {}); put(info);
+    return {update: put, remove: () => { r.onDisconnect().cancel(); return r.remove().catch(() => {}); }}; }
+  async function pubWatch(cb) { const c = await init(); if (!c) return null; const r = c.db.ref('rooms/kang-pub/list'), f = s => cb(s.val() || {}); r.on('value', f, () => cb({})); return () => r.off('value', f); }
+  return {init, join, pubSet, pubWatch};
 })();
 
 /* =================== ไพ่แคง (เล่นคนเดียว / ออนไลน์) =================== */
@@ -2357,7 +2376,7 @@ const KG = (() => {
         // ผู้เล่นหลุด → ให้บอทเล่นแทน
         let ch2 = false; G.seats.forEach(s => { if (s.kind === 'net' && !peers.some(p => p.peer === s.peer)) { s.kind = 'bot'; s.name += ' (บอท)'; ch2 = true; } }); if (ch2) changed();
       }
-      lobbyRender(peers);
+      lobbyRender(peers); pubUpd();
     } else if (mode === 'client') {
       const h = peers.find(p => p.presence.kgh && !p.isMe); hostPeer = h ? h.peer : null;
       const sp = h && h.presence.kgs;
@@ -2366,11 +2385,14 @@ const KG = (() => {
       lobbyRender(peers);
     }
   }
-  async function hostRoom() {
-    room = await getRoom(); if (!room) return lobbyErr();
+  let pub = null, pubOn = false, pubOff = null;
+  async function hostRoom(isPub) {
+    room = await getRoom(); if (!room) return lobbyErr(); pubOn = !!isPub && room.join === FBROOM.join;
+    if (isPub && !pubOn) return lobbyMsg('ห้องสาธารณะใช้ได้เฉพาะตอนเชื่อมต่อออนไลน์ได้ ลองใหม่อีกครั้งนะคะ');
     code = String(1000 + Math.floor(Math.random() * 9000)); mode = 'host'; mySeat = 0;
     try { nroom = await room.join('kang-' + code); } catch (e) { return lobbyErr(); }
     nroom.presence({kgh: {code, bots}, kgj: {name: S.kg.name, pic: S.picS || '', ch: S.kg.ch}}); unsub = nroom.onPeers(onPeersChange); showLobby('host');
+    if (pubOn) { pub = await FBROOM.pubSet(code, pubInfo(1)); }
   }
   async function joinRoom(c) {
     room = await getRoom(); if (!room) return lobbyErr();
@@ -2379,7 +2401,9 @@ const KG = (() => {
     try { nroom = await room.join('kang-' + code); } catch (e) { return lobbyErr(); }
     nroom.presence({kgj: {name: S.kg.name, pic: S.picS || '', ch: S.kg.ch}}); unsub = nroom.onPeers(onPeersChange); showLobby('client');
   }
-  function leaveRoom() { try { unsub && unsub(); } catch (e) {} unsub = null; if (nroom) nroom.leave().catch(() => {}); nroom = null; mode = 'solo'; G = null; hostPeer = null; }
+  const pubInfo = n => ({host: S.kg.name, ch: S.kg.ch, n, bots, play: !!(G && G.phase !== 'over')});
+  function pubUpd() { if (pub && nroom) pub.update(pubInfo(Math.min(4, nroom.peers().filter(p => p.presence.kgj).length))); }
+  function leaveRoom() { if (pub) { pub.remove(); pub = null; } pubOn = false; try { unsub && unsub(); } catch (e) {} unsub = null; if (nroom) nroom.leave().catch(() => {}); nroom = null; mode = 'solo'; G = null; hostPeer = null; }
 
   // ================= UI =================
   let k = 1, sel = new Set(), busy = false, shownLid = 0, queue = Promise.resolve();
@@ -2576,7 +2600,7 @@ const KG = (() => {
     $('#kgEnd').classList.remove('on'); $('#kgPts').style.display = ''; document.querySelectorAll('.kgRev,#kgBanner').forEach(e => e.remove()); [1, 2, 3].forEach(s => setFace(s, 0));
     msg(`แจกไพ่… ลงเดิมพัน ${BET} เหรียญ 🪙`);
   }
-  async function showEnd() {
+  async function showEnd() { setTimeout(pubUpd, 0);
     const r = G.res, n = G.n, me = mySeat, delta = r.delta[me];
     S.coins = Math.max(0, S.coins + BET + delta); if (r.win === me && !r.tie) S.kg.win++;
     if (mode === 'solo') for (let p = 1; p < n; p++) { const sl = slotOf(p); S.kg.ai[aiK(sl)] = Math.max(0, S.kg.ai[aiK(sl)] + r.delta[p]); }
@@ -2610,8 +2634,8 @@ const KG = (() => {
     const used = new Set(); seats.forEach(st => { st.ch = CHK.includes(st.chs) ? st.chs : (st.sex === 'm' ? 'b' : 'p'); delete st.chs; used.add(st.ch); });
     if (bots) { const free = shuf(CHARS.filter(c => !used.has(c[0]))); while (seats.length < 4 && free.length) { const c = free.shift(); seats.push({name: c[1] + ' 🤖', kind: 'bot', ch: c[0]}); } }
     { const me0 = seats.shift(), sh = seats.sort(() => Math.random() - .5); seats.splice(0, seats.length, me0, ...sh); }   // สุ่มที่นั่ง
-    if (seats.length < 2) return lobbyMsg('ต้องมีผู้เล่นอย่างน้อย 2 คน (หรือเปิดบอท)');
-    hideLobby(); lastSeq = {}; newGame(seats); shownLid = 0; changed();
+    if (seats.length < 2) { const free = shuf(CHARS.filter(c => !used.has(c[0]))); while (seats.length < 4 && free.length) { const c = free.shift(); seats.push({name: c[1] + ' 🤖', kind: 'bot', ch: c[0]}); } }   // ยังไม่มีใครเข้า → เริ่มกับบอทได้ทันที
+    hideLobby(); lastSeq = {}; newGame(seats); shownLid = 0; changed(); pubUpd();
   }
   // ---------- ปุ่ม ----------
   $('#kgBKang').onclick = () => { if (myTurn() && G.phase === 'draw') doAct({t: 'kang'}); };
@@ -2630,8 +2654,8 @@ const KG = (() => {
   });
   // ---------- ล็อบบี้ ----------
   const L = $('#kgLobby');
-  function showMenu() { L.classList.add('on'); $('#kgLbMenu').style.display = ''; $('#kgLbRoom').style.display = 'none'; $('#kgLbName').value = S.kg.name; lobbyMsg(''); }
-  function showLobby(as) { L.classList.add('on'); $('#kgLbMenu').style.display = 'none'; $('#kgLbRoom').style.display = ''; $('#kgLbCode').textContent = code;
+  function showMenu() { L.classList.add('on'); $('#kgLbMenu').style.display = ''; $('#kgLbRoom').style.display = 'none'; $('#kgLbPub').style.display = 'none'; $('#kgLbName').value = S.kg.name; lobbyMsg(''); }
+  function showLobby(as) { L.classList.add('on'); $('#kgLbMenu').style.display = 'none'; $('#kgLbPub').style.display = 'none'; $('#kgLbRoom').style.display = ''; $('#kgLbRoom .hint').textContent = pubOn ? '🌍 ห้องสาธารณะ — ใครก็กดเข้าห้องนี้ได้จากเมนู “ห้องสาธารณะ” (หรือใช้รหัสนี้) กดเริ่มได้เลยไม่ต้องรอครบ' : 'ส่งรหัสนี้ให้เพื่อน แล้วให้เพื่อนเปิดเกมนี้ → ไพ่แคง → ใส่รหัส'; $('#kgLbCode').textContent = code;
     $('#kgLbHostOnly').style.display = as === 'host' ? '' : 'none'; $('#kgLbWait').style.display = as === 'host' ? 'none' : ''; $('#kgLbBots').checked = bots; }
   function hideLobby() { L.classList.remove('on'); }
   function lobbyMsg(t) { $('#kgLbMsg').textContent = t; }
@@ -2652,9 +2676,24 @@ const KG = (() => {
   $('#kgLbSolo').onclick = () => { S.kg.name = ($('#kgLbName').value || '').trim().slice(0, 14) || S.kg.name; save(); hideLobby(); startSolo(); };
   $('#kgLbHost').onclick = () => { S.kg.name = ($('#kgLbName').value || '').trim().slice(0, 14) || S.kg.name; save(); lobbyMsg('กำลังสร้างห้อง…'); hostRoom(); };
   $('#kgLbJoin').onclick = () => { S.kg.name = ($('#kgLbName').value || '').trim().slice(0, 14) || S.kg.name; save(); lobbyMsg('กำลังเข้าห้อง…'); joinRoom(($('#kgLbIn').value || '').trim()); };
-  $('#kgLbBots').onchange = e => { bots = e.target.checked; nroom && nroom.presence({kgh: {code, bots}}).catch(() => {}); };
+  $('#kgLbBots').onchange = e => { bots = e.target.checked; nroom && nroom.presence({kgh: {code, bots}}).catch(() => {}); pubUpd(); };
   $('#kgLbStart').onclick = () => { if (S.coins < BET) return lobbyMsg(`ต้องมีอย่างน้อย ${BET} เหรียญ`); startHost(nroom ? nroom.peers() : []); };
   $('#kgLbLeave').onclick = () => { leaveRoom(); showMenu(); };
+  function pubRender(v) {
+    const box = $('#kgPubList'), now = Date.now(), rows = Object.entries(v).filter(([c, r]) => /^\d{4}$/.test(c) && r && r.host).sort((a, b) => (a[1].play - b[1].play) || ((b[1].t || 0) - (a[1].t || 0)));
+    if (!rows.length) { box.innerHTML = '<div class="e">ยังไม่มีห้องเปิดรออยู่ — ลองสร้างห้องเองเลย!</div>'; return; }
+    box.innerHTML = ''; rows.forEach(([c, r]) => { const d = document.createElement('div'); d.className = 'r'; const ch = CHK.includes(r.ch) ? r.ch : 'p', full = (r.n || 1) >= 4;
+      d.innerHTML = `<img alt="" src="${A['kc_' + ch + '0'][0]}"><div class="n"></div><button></button>`;
+      d.querySelector('.n').textContent = String(r.host).slice(0, 14); const sm = document.createElement('small'); sm.textContent = `👥 ${r.n || 1}/4 คน${r.bots ? ' • มีบอท' : ''}${r.play ? ' • กำลังเล่น' : ''}`; d.querySelector('.n').appendChild(sm);
+      const b = d.querySelector('button'); b.textContent = r.play ? 'กำลังเล่น' : full ? 'เต็ม' : 'เข้าห้อง'; b.disabled = !!r.play || full;
+      b.onclick = () => { stopPub(); S.kg.name = ($('#kgLbName').value || '').trim().slice(0, 14) || S.kg.name; save(); joinRoom(c); };
+      box.appendChild(d); });
+  }
+  function stopPub() { if (pubOff) { pubOff(); pubOff = null; } }
+  $('#kgLbPubB').onclick = async () => { $('#kgLbMenu').style.display = 'none'; $('#kgLbPub').style.display = ''; $('#kgPubList').innerHTML = '<div class="e">กำลังโหลดรายชื่อห้อง…</div>'; lobbyMsg('');
+    stopPub(); pubOff = await FBROOM.pubWatch(pubRender); if (!pubOff) $('#kgPubList').innerHTML = '<div class="e">ตอนนี้เชื่อมต่อออนไลน์ไม่ได้ ลองใหม่อีกครั้งนะคะ</div>'; };
+  $('#kgLbPubBack').onclick = () => { stopPub(); $('#kgLbPub').style.display = 'none'; showMenu(); };
+  $('#kgLbPubHost').onclick = () => { stopPub(); $('#kgLbPub').style.display = 'none'; S.kg.name = ($('#kgLbName').value || '').trim().slice(0, 14) || S.kg.name; save(); lobbyMsg('กำลังสร้างห้อง…'); hostRoom(true); };
   $('#kgLbBack').onclick = () => close();
   $('#kgLbTitle').src = A.kg_title[0];
   K.addEventListener('pointerdown', e => { if (e.target.closest('#kgExit .hot,.kgBtn,#kgMeldB,.kgHot,.kgCard,#kgDisW,#kgSort,.lb,.hot,button')) Music.sfx('click'); }, true);
