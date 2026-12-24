@@ -385,7 +385,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #kgLobby .box{background:#fff7ea;border:6px solid #d9a46a;border-radius:36px;padding:24px 40px;width:640px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.25)}
 #kgLobby .lb{display:block;width:100%;margin:12px 0 0;font:inherit;font-size:32px;font-weight:800;padding:14px;border:0;border-radius:26px;cursor:pointer;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 #kgLobby .lb small{font-size:22px;font-weight:600}
-#kgLobby .lvl{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:22px;font-weight:800;color:#7a3a20}
+#kgLobby .lvT{margin-top:10px;font-size:22px;font-weight:800;color:#7a3a20;text-align:left}
+#kgLobby .lvl{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:22px;font-weight:800;color:#7a3a20}
 #kgLobby .lvl span{flex:none;margin-right:2px}
 #kgLobby .lvl b{flex:1;text-align:center;padding:10px 4px;border-radius:18px;background:#fbe6c6;border:3px solid #e2b783;color:#7a4a2a;cursor:pointer;font-size:22px;white-space:nowrap}
 #kgLobby .lvl b.on{background:linear-gradient(#ffd96a,#f0a92c);border-color:#b8741c;color:#4a2408;box-shadow:0 3px 0 #b8741c}
@@ -574,7 +575,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
     <img alt="" id="kgLbTitle" style="width:340px;display:block;margin:0 auto 6px">
     <div id="kgLbMenu">
       <label class="nm">ชื่อของคุณ <input id="kgLbName" maxlength="14"></label>
-      <div class="lvl"><span>ความเก่งบอท</span><b data-l="0">🐔 ไก่</b><b data-l="1">🎲 นักพนัน</b><b data-l="2">👻 ผีพนัน</b></div>
+      <div class="lvT">ความเก่งของบอท</div><div class="lvl"><b data-l="0">🐔 ไก่</b><b data-l="1">🐣 มือใหม่</b><b data-l="2">🎲 นักพนัน</b><b data-l="3">👻 ผีพนัน</b></div>
       <button class="lb g" id="kgLbSolo">🤖 เล่นคนเดียว <small>(เล่นกับบอท)</small></button>
       <button class="lb b" id="kgLbHost">🌐 สร้างห้องออนไลน์</button>
       <div class="jr"><input id="kgLbIn" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง 4 หลัก"><button class="lb p" id="kgLbJoin">เข้าห้อง</button></div>
@@ -2193,7 +2194,19 @@ const KG = (() => {
       if (rnd() < .4) { best = ok[0]; for (const c of ok) if (pts(c) > pts(best)) best = c; }
       return {t: 'dis', c: best};
     }
-    if (L === 2 && G.phase === 'draw') {   // 👻 ผีพนัน: แคงเมื่อแน่ใจว่าแต้มน้อยกว่าทุกคน
+    if (L === 1) {   // 🐣 มือใหม่: เล่นตามหลัก แต่ยังคิดไม่ลึก
+      if (G.phase === 'draw') {
+        if (hp <= 2 || (hp <= 7 && G.turns > 14 && rnd() < .3) || (hp <= 14 && G.turns > 8 && rnd() < .05)) return {t: 'kang'};
+        const top = G.dis[G.dis.length - 1];
+        if (top !== undefined) { const m = h.filter(c => R(c) === R(top)); if (m.length && rnd() < .55) return {t: 'lai', cs: m};
+          if (rnd() < .25 && findMelds(h.concat(top)).some(ms => ms.includes(top))) return {t: 'take'}; }
+        return {t: 'draw'};
+      }
+      const ms = findMelds(h); if (ms.length && rnd() < .8) return {t: 'meld', cs: ms[0]};
+      let best = h[0], bs = -1e9; for (const c of h) { if (c === G.picked && h.length > 1) continue; const sc = pts(c) * .8 - useful(c, h) * .25 + rnd() * 6; if (sc > bs) { bs = sc; best = c; } }
+      return {t: 'dis', c: best};
+    }
+    if (L === 3 && G.phase === 'draw') {   // 👻 ผีพนัน: แคงเมื่อแน่ใจว่าแต้มน้อยกว่าทุกคน
       const others = G.hands.map((x, q) => q === p ? 1e9 : handPts(x)), minO = Math.min(...others);
       if (hp < minO && (hp <= 12 || G.deck.length < 10 || G.turns > 8)) return {t: 'kang'};
       const top = G.dis[G.dis.length - 1];
@@ -2201,7 +2214,7 @@ const KG = (() => {
         const h2 = h.concat(top); if (findMelds(h2).some(ms => ms.includes(top)) || (pts(top) <= 2 && Math.max(...h.map(pts)) >= 8)) return {t: 'take'}; }
       return {t: 'draw'};
     }
-    if (L === 2) {
+    if (L === 3) {
       const ms = findMelds(h); if (ms.length) return {t: 'meld', cs: ms[0]};
       const nx = (p + 1) % G.n, nh = G.hands[nx];   // เลี่ยงทิ้งใบที่คนถัดไปไหลได้
       let best = h[0], bs = -1e9; for (const c of h) { if (c === G.picked && h.length > 1) continue; const s = pts(c) * 1.5 - useful(c, h) * 1.3 - (nh.some(o => R(o) === R(c)) ? 8 : 0); if (s > bs) { bs = s; best = c; } }
@@ -2503,9 +2516,10 @@ const KG = (() => {
     $('#kgLbList').textContent = ''; list.forEach(t => { const d = document.createElement('div'); d.textContent = t; $('#kgLbList').appendChild(d); });
     if (mode === 'client' && G && G.phase !== 'over') hideLobby();
   }
-  const LVN = ['🐔 ไก่', '🎲 นักพนัน', '👻 ผีพนัน'], lvl = () => (S.kg.lvl ?? 1);
+  if (S.kg.lv === undefined) S.kg.lv = S.kg.lvl === undefined ? 2 : S.kg.lvl ? S.kg.lvl + 1 : 0;   // ย้ายค่าระดับเดิม (3 ระดับ → 4 ระดับ)
+  const LVN = ['🐔 ไก่', '🐣 มือใหม่', '🎲 นักพนัน', '👻 ผีพนัน'], lvl = () => (S.kg.lv ?? 2);
   function lvlUI() { document.querySelectorAll('#kgLobby .lvl b').forEach(b => b.classList.toggle('on', +b.dataset.l === lvl())); }
-  document.querySelectorAll('#kgLobby .lvl b').forEach(b => b.onclick = () => { S.kg.lvl = +b.dataset.l; save(); lvlUI(); }); lvlUI();
+  document.querySelectorAll('#kgLobby .lvl b').forEach(b => b.onclick = () => { S.kg.lv = +b.dataset.l; save(); lvlUI(); }); lvlUI();
   $('#kgLbSolo').onclick = () => { S.kg.name = ($('#kgLbName').value || '').trim().slice(0, 14) || S.kg.name; save(); hideLobby(); startSolo(); };
   $('#kgLbHost').onclick = () => { S.kg.name = ($('#kgLbName').value || '').trim().slice(0, 14) || S.kg.name; save(); lobbyMsg('กำลังสร้างห้อง…'); hostRoom(); };
   $('#kgLbJoin').onclick = () => { S.kg.name = ($('#kgLbName').value || '').trim().slice(0, 14) || S.kg.name; save(); lobbyMsg('กำลังเข้าห้อง…'); joinRoom(($('#kgLbIn').value || '').trim()); };
