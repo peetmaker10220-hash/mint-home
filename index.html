@@ -1612,6 +1612,47 @@ const Music = (() => {
       seq.forEach((n, i) => { const o = ctx.createOscillator(); o.type = k === 'lose' ? 'triangle' : 'sine'; o.frequency.value = N(n); const tt = t + i * (k === 'coin' ? .07 : .11), g = ctx.createGain(); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.22, tt + .01); g.gain.exponentialRampToValueAtTime(.001, tt + .5); o.connect(g).connect(fx); o.start(tt); o.stop(tt + .55); });
     }
   }
+  // ---------- เสียงจับคู่ในมินิเกม: แต่ละวัตถุดิบเสียงต่างกัน ยิ่งระดับสูงยิ่งอลังการ ----------
+  const MV = [   // [ชนิดเสียง, โน้ตฐาน]
+    ['wood', 64], ['bloop', 67], ['glass', 72], ['puff', 62], ['deep', 55], ['chirp', 69], ['water', 60], ['crunch', 65], ['chip', 71], ['celesta', 74]];
+  function voice(type, f, t, d, v) {
+    const g = ctx.createGain(), o = ctx.createOscillator(); g.connect(fx); g.gain.setValueAtTime(0, t);
+    const st = (a, dd) => { g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0005, t + dd); };
+    if (type === 'wood') { o.type = 'sine'; o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + .02); st(.003, d * .6); }
+    else if (type === 'bloop') { o.type = 'sine'; o.frequency.setValueAtTime(f * .6, t); o.frequency.exponentialRampToValueAtTime(f * 1.2, t + .08); st(.01, d * .8); }
+    else if (type === 'glass') { o.type = 'sine'; o.frequency.value = f; st(.004, d * 1.6); const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.frequency.value = f * 2.76; g2.gain.setValueAtTime(v * .3, t); g2.gain.exponentialRampToValueAtTime(.0005, t + d * .6); o2.connect(g2).connect(fx); o2.start(t); o2.stop(t + d * 2); }
+    else if (type === 'puff') { o.type = 'triangle'; o.frequency.value = f; st(.02, d); const n = noise(.25), lp = ctx.createBiquadFilter(), g2 = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 1400; g2.gain.setValueAtTime(v * .5, t); g2.gain.exponentialRampToValueAtTime(.0005, t + .2); n.connect(lp).connect(g2).connect(fx); n.start(t); }
+    else if (type === 'deep') { o.type = 'square'; o.frequency.value = f / 2; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(300, t + d); o.disconnect(); o.connect(lp).connect(g); st(.005, d); o.start(t); o.stop(t + d + .05); return; }
+    else if (type === 'chirp') { o.type = 'triangle'; o.frequency.setValueAtTime(f * .8, t); o.frequency.exponentialRampToValueAtTime(f * 1.06, t + .05); st(.004, d * .7); }
+    else if (type === 'water') { o.type = 'sine'; o.frequency.setValueAtTime(f * 1.4, t); o.frequency.exponentialRampToValueAtTime(f * .7, t + .04); o.frequency.exponentialRampToValueAtTime(f * 1.3, t + .14); st(.005, d * .9); }
+    else if (type === 'crunch') { o.type = 'triangle'; o.frequency.value = f; st(.003, d * .7); const n = noise(.05), hp = ctx.createBiquadFilter(), g2 = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 3500; g2.gain.setValueAtTime(v * .7, t); g2.gain.exponentialRampToValueAtTime(.0005, t + .04); n.connect(hp).connect(g2).connect(fx); n.start(t); }
+    else if (type === 'chip') { o.type = 'square'; o.frequency.value = f; st(.002, d * .6); v *= .5; }
+    else { o.type = 'sine'; o.frequency.value = f; st(.003, d * 1.4); const m = ctx.createOscillator(), mg = ctx.createGain(); m.frequency.value = f * 3.5; mg.gain.value = f * .8; m.connect(mg).connect(o.frequency); m.start(t); m.stop(t + d * 1.5); }
+    o.connect(g); o.start(t); o.stop(t + d * 2 + .1);
+  }
+  function merge(c, L) {
+    if (!ensure() || S.mute) return; const t = ctx.currentTime;
+    if (!fx) { fx = ctx.createGain(); fx.gain.value = .9; fx.connect(ctx.destination); }
+    const [ty, base] = MV[c % MV.length], ARP = [0, 4, 7, 12, 16, 19, 24, 28, 31, 36], n = Math.min(2 + L, 10), gap = Math.max(.035, .085 - L * .006), vol = .1 + L * .018;
+    for (let i = 0; i < n; i++) voice(ty, N(base + ARP[i] + (L >= 6 ? 12 : 0) * (i >= n - 2 ? 1 : 0)), t + i * gap, .28 + L * .03, vol * (i === n - 1 ? 1.4 : 1));
+    const end = t + n * gap;
+    if (L >= 4) for (let i = 0; i < 4 + L; i++) { const o = ctx.createOscillator(), g = ctx.createGain(), tt = end + i * .035; o.type = 'sine'; o.frequency.value = N(base + 36 + [0, 4, 7, 11, 14][i % 5] + 12 * Math.floor(i / 5)); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.05, tt + .005); g.gain.exponentialRampToValueAtTime(.0005, tt + .35); o.connect(g).connect(fx); o.start(tt); o.stop(tt + .4); }   // ประกายวิบวับ
+    if (L >= 6) {   // กระหน่ำเบส + คอร์ดตูม
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(N(base - 24) * 2, t); o.frequency.exponentialRampToValueAtTime(N(base - 24), t + .2); g.gain.setValueAtTime(.4, t); g.gain.exponentialRampToValueAtTime(.001, t + .7); o.connect(g).connect(fx); o.start(t); o.stop(t + .75);
+      [0, 4, 7, 12].forEach(iv => voice('glass', N(base + iv), end, 1.1, .06));
+    }
+    if (L >= 7) {   // ฉาบฟู่ขึ้น
+      const nz = noise(1.6), hp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 6000; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, end); g.gain.exponentialRampToValueAtTime(.0005, end + 1.4); nz.connect(hp).connect(g).connect(fx); nz.start(t);
+    }
+    if (L >= 8) {   // แตรประโคม
+      [0, 4, 7, 12, 16].forEach((iv, k) => { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), tt = end + .05; o.type = 'sawtooth'; o.frequency.value = N(base - 12 + iv); o.detune.value = (k - 2) * 6; lp.type = 'lowpass'; lp.frequency.setValueAtTime(600, tt); lp.frequency.linearRampToValueAtTime(3200, tt + .25);
+        g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.045, tt + .06); g.gain.setValueAtTime(.045, tt + .6); g.gain.exponentialRampToValueAtTime(.0005, tt + (L >= 9 ? 2.2 : 1.3)); o.connect(lp).connect(g).connect(fx); o.start(tt); o.stop(tt + 2.3); });
+    }
+    if (L >= 9) {   // ขั้นสูงสุด: ระฆังไล่ลงยาว + โน้ตจบอลังการ
+      for (let i = 0; i < 12; i++) voice('celesta', N(base + 36 - [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27][i]), end + .3 + i * .07, .6, .07);
+      [0, 7, 12, 16, 19, 24].forEach(iv => voice('glass', N(base + iv), end + 1.25, 2, .07));
+    }
+  }
   // เสียงพูด (ใช้เสียงอ่านภาษาไทยของเครื่อง)
   let thVoice = null;
   function pickVoice() { const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || []; thVoice = vs.find(v => /th/i.test(v.lang)) || null; }
@@ -1631,7 +1672,7 @@ const Music = (() => {
   function toggle() { S.mute = !S.mute; save(); if (master) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(S.mute ? 0 : VOL, t + .3); } btn.textContent = S.mute ? '🔇' : '🎵'; }
   const btn = document.createElement('button'); btn.id = 'muteBtn'; btn.textContent = S.mute ? '🔇' : '🎵'; btn.title = 'เปิด/ปิดเพลง';
   btn.onclick = e => { e.stopPropagation(); toggle(); }; document.body.appendChild(btn);
-  return {play, toggle, sfx, speak};
+  return {play, toggle, sfx, speak, merge};
 })();
 
 /* ---------------- หน้าจอ Home ---------------- */
@@ -1899,7 +1940,7 @@ const Match = (() => {
     const a = board[d.i], b = board[j];
     if (b && a[0] === b[0] && a[1] === b[1]) {
       if (a[1] >= MAXLV) { toast('ขั้นสูงสุดแล้ว นำไปขายให้ลูกค้าได้เลย'); return; }
-      board[j] = [a[0], a[1] + 1]; board[d.i] = null; drawCell(d.i); drawCell(j, 'merge');
+      board[j] = [a[0], a[1] + 1]; board[d.i] = null; drawCell(d.i); drawCell(j, 'merge'); Music.merge(a[0], a[1] + 1);
       if (board[j][1] >= 4) { const [x, y] = cellXY(j); burst(x, y, board[j][1]); mFloat(x, y - 60, '✨ ' + CH[a[0]][1][a[1]] + ' ✨', ['', '', '', '', '#fff3b0', '#ffd0f4', '#fff', '#ffe08a', '#bdf3ff', '#fff6c2'][board[j][1]]); }
     } else { board[j] = a; board[d.i] = b; drawCell(d.i); drawCell(j); }
     keep();
