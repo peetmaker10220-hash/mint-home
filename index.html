@@ -2170,7 +2170,7 @@ const KG = (() => {
   const im = (id, key) => { $(id).src = A[key][0]; };
   // ฉากโต๊ะไพ่: [รูป, เก้าอี้ซ้าย(x,y เบาะ), เก้าอี้ขวา, ขอบโต๊ะบน] พิกัดในรูปต้นฉบับ
   const BGS = [['kg_bg2', [465, 452], [1673, 452], 237], ['kg_bg3', [502, 476], [1572, 476], 295], ['kg_bg4', [548, 492], [1602, 492], 330]];
-  let bgI = -1, Ws = 1672, dx = 0, OUT = 15, RAISE = 95;
+  let bgI = -1, Ws = 1672, dx = 0, OUT = -15, RAISE = 95;
   function setBg(i) { i = (i >= 0 && i < BGS.length) ? i : 0; if (i === bgI) return; bgI = i; im('#kgBg', BGS[i][0]); $('#kgBlur').style.backgroundImage = `url(${A[BGS[i][0]][0]})`; fit(); }
   '#kgDeck,#kgDeckN,#kgArrow,#kgDisW,#kgDisL,#kgMelds,#kgMsg'.split(',').forEach(q => $(q).classList.add('kgTy'));
   const outer = $('#kgOuter');
