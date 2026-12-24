@@ -352,6 +352,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #mInv .g div img{max-width:100px;max-height:96px;pointer-events:none}
 #mInv .g div.e{background:#f6ead8;border-style:dashed;cursor:default}
 #mInv .x{position:absolute;right:-20px;top:-20px;width:66px;height:66px;border-radius:50%;background:#e9b77c;border:5px solid #8a5a2e;color:#5a2e08;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#mStage .mGC{position:absolute;inset:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:22px;background:radial-gradient(#fff8d0,#ffd34d);border:4px solid #fff;box-shadow:0 0 18px #ffd84a,inset 0 -6px 0 rgba(200,120,0,.35);animation:mGCb 1.1s ease-in-out infinite;cursor:pointer}
+#mStage .mGC.e{background:radial-gradient(#e6fbff,#62d4ff);box-shadow:0 0 18px #6fdcff,inset 0 -6px 0 rgba(0,100,180,.3)}
+#mStage .mGC span{font-size:54px;line-height:1}#mStage .mGC b{font-size:26px;font-weight:900;color:#7a4300;text-shadow:0 2px 0 #fff}#mStage .mGC.e b{color:#05507a}
+@keyframes mGCb{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.06)}}
 #mStage .mGift{position:absolute;z-index:30;font-size:72px;pointer-events:none;filter:drop-shadow(0 0 10px #fff) drop-shadow(0 4px 4px rgba(0,0,0,.35))}
 #mStage .mCoinF{position:absolute;z-index:31;font-size:46px;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
 #mCoin.bump{animation:mBump .18s}@keyframes mBump{50%{transform:scale(1.18)}}
@@ -1928,6 +1932,7 @@ const Match = (() => {
     const it = board[i], d = cells[i];
     const lv = it ? it[1] : 0;
     d.innerHTML = it ? (lv >= 7 ? '<i class="mRay"></i>' : '') + `<img src="${icon(it)}" alt="">` + (lv >= 8 ? '<b class="mTw t1">✦</b><b class="mTw t2">✦</b><b class="mTw t3">✦</b>' : '') + (lv >= 9 ? '<b class="mCrown">👑</b>' : '') : '';
+    if (!it && gf[i]) d.innerHTML = `<div class="mGC${gf[i][0] ? ' e' : ''}"><span>${gf[i][0] ? '⚡' : '🪙'}</span><b>+${gf[i][1]}</b></div>`;
     d.className = 'mCell' + (lv >= 4 ? ' glow g' + lv : '') + (cls ? ' ' + cls : ''); if (cls) setTimeout(() => d.classList.remove(cls), 500);
   }
   const keep = () => { S.mg.board = board; save(); };
@@ -1950,7 +1955,7 @@ const Match = (() => {
   $('#mInvX').onclick = () => $('#mInv').classList.remove('on');
   $('#mInvG').onclick = e => { const d = e.target.closest('[data-v]'); if (!d) return; const empty = emptyCells(); if (!empty.length) return toast('กระดานเต็ม ไม่มีที่วางของ');
     const it = S.mg.inv.splice(+d.dataset.v, 1)[0]; Music.sfx('pop'); flyIn(it, empty[0], [180, 2200]); invUI(); save(); };
-  const emptyCells = () => { const e = []; for (let i = 0; i < NC; i++) if (!board[i] && !cells[i].classList.contains('busy')) e.push(i); return e; };
+  const emptyCells = () => { const e = []; for (let i = 0; i < NC; i++) if (!board[i] && !gf[i] && !cells[i].classList.contains('busy')) e.push(i); return e; };
   function flyIn(it, i, [fx, fy]) {
     board[i] = it; keep(); cells[i].classList.add('busy');
     const im = document.createElement('img'); im.className = 'mFly'; im.src = icon(it); im.alt = '';
@@ -2009,13 +2014,13 @@ const Match = (() => {
     const n = Math.max(8, Math.min(28, Math.round(Math.sqrt(pay) * 1.6))), per = pay / n; pend += pay; let paid = 0;
     for (let i = 0; i < n; i++) setTimeout(() => {
       const c = document.createElement('div'); c.className = 'mCoinF'; c.textContent = '🪙'; st.appendChild(c);
-      const sx = x + (Math.random() - .5) * 60, upx = sx + (Math.random() - .5) * 260, upy = y - 60 - Math.random() * 140, T = 900 + Math.random() * 200;
+      const sx = x + (Math.random() - .5) * 60, upx = sx + (Math.random() - .5) * 300, upy = y - 80 - Math.random() * 160, T = 1700 + Math.random() * 350;
       Object.assign(c.style, {left: sx + 'px', top: y + 'px'}); Music.sfx('tink');
-      c.animate([{left: sx + 'px', top: y + 'px', transform: 'translate(-50%,-50%) scale(.5)'}, {left: upx + 'px', top: upy + 'px', transform: 'translate(-50%,-50%) scale(1.15) rotate(180deg)', offset: .35},
-        {left: '545px', top: '75px', transform: 'translate(-50%,-50%) scale(.55) rotate(540deg)'}], {duration: T, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'forwards'});
+      c.animate([{left: sx + 'px', top: y + 'px', transform: 'translate(-50%,-50%) scale(.5)'}, {left: (sx + upx) / 2 + 'px', top: upy + 'px', transform: 'translate(-50%,-50%) scale(1.15) rotate(120deg)', offset: .22}, {left: upx + 'px', top: upy + 70 + 'px', transform: 'translate(-50%,-50%) scale(1) rotate(240deg)', offset: .4}, {left: upx + 'px', top: upy + 25 + 'px', transform: 'translate(-50%,-50%) scale(1.1) rotate(300deg)', offset: .52},
+        {left: '545px', top: '75px', transform: 'translate(-50%,-50%) scale(.55) rotate(540deg)'}], {duration: T, easing: 'ease-in-out', fill: 'forwards'});
       setTimeout(() => { c.remove(); const add = i === n - 1 ? pay - paid : Math.round(per); paid += add; pend = Math.max(0, pend - add); Music.sfx(i === n - 1 ? 'coin' : 'tink');
         const ce = $('#mCoin'); ce.classList.remove('bump'); void ce.offsetWidth; ce.classList.add('bump'); }, T);
-    }, i * 55);
+    }, i * 85);
   }
   // ---- ปุ่มขาย: แสดงเมื่อบนกระดานมีของครบตามที่ลูกค้าสั่ง ----
   function sellPlan(c) {
@@ -2037,14 +2042,34 @@ const Match = (() => {
     setTimeout(() => complete(c), 480 + plan.length * 60);
   });
   // ---- รางวัลพิเศษเมื่อรวมได้ระดับ 3 ขึ้นไป (สุ่ม): พลังงาน หรือ เหรียญ ----
+  // ของรางวัลเด้งไปอยู่ช่องว่างที่ใกล้ที่สุด ต้องแตะถึงจะได้รับ
+  let gf = {};
   function bonus(i, lv) {
     if (Math.random() > .1 + lv * .03) return;   // ระดับ 3 ≈ 19% ... ระดับ 9 ≈ 37%
     const [x, y] = cellXY(i), en = Math.random() < .5, amt = en ? 1 + Math.floor(Math.random() * (lv - 1)) : Math.round((5 + Math.random() * 10) * lv * (lv - 1) / 2);
+    const em = emptyCells(); if (em.length) {
+      const j = em.sort((a, b) => { const [ax, ay] = cellXY(a), [bx, by] = cellXY(b); return Math.hypot(ax - x, ay - y) - Math.hypot(bx - x, by - y); })[0], [tx, ty] = cellXY(j);
+      gf[j] = [en ? 1 : 0, amt]; S.mg.gifts = gf; save(); cells[j].classList.add('busy');
+      const g = document.createElement('div'); g.className = 'mGift'; g.textContent = en ? '⚡' : '🪙'; g.style.left = x + 'px'; g.style.top = y + 'px'; st.appendChild(g);
+      g.animate([{transform: 'translate(-50%,-50%) scale(.2)'}, {left: (x + tx) / 2 + 'px', top: Math.min(y, ty) - 130 + 'px', transform: 'translate(-50%,-50%) scale(1.4)', offset: .5}, {left: tx + 'px', top: ty + 'px', transform: 'translate(-50%,-50%) scale(.9)'}], {duration: 650, easing: 'ease-in-out', fill: 'forwards'});
+      Music.sfx('sparkle'); mFloat(x, y - 10, '🎁 ของรางวัล!', en ? '#bff3ff' : '#ffe27a');
+      setTimeout(() => { g.remove(); cells[j].classList.remove('busy'); drawCell(j, 'merge'); Music.sfx('pop'); }, 660);
+      return;
+    }
     const g = document.createElement('div'); g.className = 'mGift'; g.textContent = en ? '⚡' : '🪙'; g.style.left = x + 'px'; g.style.top = y + 'px'; st.appendChild(g);
     const [tx, ty] = en ? [770, 75] : [530, 75];
     g.animate([{transform: 'translate(-50%,-50%) scale(.2)', offset: 0}, {transform: 'translate(-50%,-140%) scale(1.5)', offset: .3}, {transform: 'translate(-50%,-140%) scale(1.3)', offset: .55}, {left: tx + 'px', top: ty + 'px', transform: 'translate(-50%,-50%) scale(.6)', offset: 1}], {duration: 1300, easing: 'ease-in-out', fill: 'forwards'});
     Music.sfx('sparkle'); mFloat(x, y - 10, en ? `🎁 ⚡+${amt}` : `🎁 🪙+${amt}`, en ? '#bff3ff' : '#ffe27a');
     setTimeout(() => { g.remove(); if (en) { enTick(); S.mg.en += amt; } else S.coins += amt; save(); enUI(); Music.sfx('coin'); }, 1300);
+  }
+  function claim(i) {
+    const [en, amt] = gf[i]; delete gf[i]; S.mg.gifts = gf; drawCell(i); const [x, y] = cellXY(i);
+    const g = document.createElement('div'); g.className = 'mGift'; g.textContent = en ? '⚡' : '🪙'; g.style.left = x + 'px'; g.style.top = y + 'px'; st.appendChild(g);
+    const [tx, ty] = en ? [770, 75] : [530, 75];
+    g.animate([{transform: 'translate(-50%,-50%) scale(1)'}, {transform: 'translate(-50%,-90%) scale(1.5)', offset: .25}, {left: tx + 'px', top: ty + 'px', transform: 'translate(-50%,-50%) scale(.6)'}], {duration: 750, easing: 'ease-in', fill: 'forwards'});
+    Music.sfx('sparkle'); mFloat(x, y - 10, en ? `⚡+${amt}` : `🪙+${amt}`, en ? '#bff3ff' : '#ffe27a');
+    if (!en) pend += amt;
+    setTimeout(() => { g.remove(); if (en) { enTick(); S.mg.en += amt; } else { S.coins += amt; pend = Math.max(0, pend - amt); } save(); enUI(); Music.sfx('coin'); }, 760);
   }
   // ---- ข้อความ ----
   function mFloat(x, y, t, col) { const e = document.createElement('div'); e.className = 'mFloat'; e.style.position = 'absolute'; e.style.left = x + 'px'; e.style.top = y + 'px'; e.textContent = t; if (col) e.style.color = col; st.appendChild(e); setTimeout(() => e.remove(), 1200); }
@@ -2077,7 +2102,7 @@ const Match = (() => {
   // ---- ลาก & วาง ----
   let drag = null, hi = null; const ghost = $('#mGhost');
   st.addEventListener('pointerdown', e => {
-    const d = e.target.closest('.mCell'); if (!d || !running) return; const i = +d.dataset.i; if (!board[i] || d.classList.contains('busy')) return;
+    const d = e.target.closest('.mCell'); if (!d || !running) return; const i = +d.dataset.i; if (d.classList.contains('busy')) return; if (!board[i] && gf[i]) { e.preventDefault(); return claim(i); } if (!board[i]) return;
     e.preventDefault(); drag = {i, x: e.clientX, y: e.clientY, m: false};
   });
   addEventListener('pointermove', e => {
@@ -2098,7 +2123,7 @@ const Match = (() => {
     if (t.dataset.mdrop === 'box') { if (S.mg.inv.length >= INVMAX) return toast('กล่องเก็บของเต็มแล้ว (20 ชิ้น)'); S.mg.inv.push(board[d.i]); board[d.i] = null; drawCell(d.i); keep(); invUI(); Music.sfx('pop'); toast('📦 เก็บใส่กล่องแล้ว'); return; }
     if (t.dataset.mdrop === 'trash') { const it = board[d.i]; board[d.i] = null; drawCell(d.i); keep(); Music.sfx('clonk'); const tr = $('#mTrash'); tr.classList.remove('shake'); void tr.offsetWidth; tr.classList.add('shake'); toast(`🗑️ ทิ้ง${CH[it[0]][1][it[1] - 1]}แล้ว`); return; }
     if (t.dataset.mdrop === 'c') { const c = custs.find(c => c.id == t.dataset.cid); if (c && !serve(d.i, c)) toast('ลูกค้าคนนี้ไม่ได้สั่งเมนูนี้ค่ะ'); return; }
-    const j = +t.dataset.i; if (j === d.i || cells[j].classList.contains('busy')) return;
+    const j = +t.dataset.i; if (j === d.i || cells[j].classList.contains('busy')) return; if (!board[j] && gf[j]) return toast('แตะของรางวัลเพื่อเก็บก่อนนะ');
     const a = board[d.i], b = board[j];
     if (b && a[0] === b[0] && a[1] === b[1]) {
       if (a[1] >= MAXLV) { toast('ขั้นสูงสุดแล้ว นำไปขายให้ลูกค้าได้เลย'); return; }
@@ -2151,12 +2176,13 @@ const Match = (() => {
     if (Array.isArray(S.mg.board) && S.mg.board.length === NC) board = S.mg.board.map(x => x ? [x[0], x[1]] : null);
     else if (Array.isArray(S.mg.board) && S.mg.board.length) { const its = S.mg.board.filter(x => x).slice(0, NC); board = new Array(NC).fill(null); its.forEach((x, i) => board[i] = [x[0], x[1]]); keep(); }   // ย้ายของจากกระดานขนาดเดิม
     else { board = new Array(NC).fill(null); [...Array(NC).keys()].sort(() => Math.random() - .5).slice(0, 48).forEach(i => board[i] = rndItem()); keep(); }
+    gf = {}; if (S.mg.gifts && board.length === NC) for (const k in S.mg.gifts) if (!board[k]) gf[k] = S.mg.gifts[k]; S.mg.gifts = gf;
     for (let i = 0; i < NC; i++) drawCell(i);
     nextC = .3; running = true; spawn(); spawn(); cntUpd(); enUI(); invUI();
   }
   function open() { Music.play('match'); M.classList.add('on'); fit(); start(); last = 0; requestAnimationFrame(loop); }
   function close() { running = false; M.classList.remove('on'); custs.forEach(c => c.el.remove()); custs = []; save(); Home.show(); }
-  return {open, _d: {get board() { return board; }, get custs() { return custs; }, drawCell, spawn}};
+  return {open, _d: {get board() { return board; }, get custs() { return custs; }, get gf() { return gf; }, drawCell, spawn, bonus}};
 })();
 
 /* =================== ห้องแต่งตัว =================== */
