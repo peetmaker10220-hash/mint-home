@@ -2395,9 +2395,10 @@ const KG = (() => {
     // ปุ่ม: จอกว้างจัดเป็นตาราง 2x2 มุมขวาล่าง (เว้นที่ให้ตัวละครฝั่งขวานั่งเก้าอี้), จอปกติเรียงแนวตั้ง
     // ปุ่มเป็นตาราง 2x2 มุมขวาล่าง (ไม่ทับไพ่ในมือ และเว้นเก้าอี้ฝั่งขวาให้ตัวละครนั่ง)
     // ขนาดปุ่มตามพื้นที่ว่างระหว่างไพ่ในมือกับขอบจอขวา (และใต้ป้ายชื่อฝั่งขวา)
-    const grid = true, aw = 1666 + dx - 1272, bW = Math.min(330, (aw - 10) / 2), bH = bW * .424, top3 = (B[2][1] * sc - RAISE - 20) + 118;
-    const r2 = 935 - bH, r1 = Math.max(top3, r2 - bH - 10), cA = 1272 - dx, cB = cA + bW + 10;
-    const BP = {kgBKang: [cA + bW * .08, r1 + bH * .1, bW * .84], kgBDraw: [cB, r1, bW], kgMeldB: [cB + 4, r1 + 4, bW - 8], kgBTake: [cA, r2, bW], kgBPick: [cB, r2, bW], kgBDis: [cB + 4, r2 + 4, bW - 8]};
+    const grid = true, aw = 1666 + dx - 1272, bW = Math.min(380, (aw - 10) / 2 * 1.15), bH = bW * .424, top3 = (B[2][1] * sc - RAISE - 20) + 118;
+    const r2 = 935 - bH, cB = 1666 - bW, cA = cB - bW - 8, r1 = Math.min(Math.max(top3, r2 - bH - 8), cA < 1264 - dx ? 700 - bH : 1e9), cA2 = Math.max(cA, 1264 - dx), w2 = cB - 8 - cA2;   // แถวล่างต้องไม่ทับไพ่ในมือ
+    const kw = Math.min(w2, bW * .9);   // แคงอยู่แถวล่างซ้าย (ปุ่มเตี้ยกว่า) ดึงอยู่แถวบน
+    const BP = {kgBKang: [cA2 + (w2 - kw) / 2, r2 + (bH - kw * .36) / 2, kw], kgBDraw: [cB, r1, bW], kgMeldB: [cB + 4, r1 + 4, bW - 8], kgBTake: [cA, r1, bW], kgBPick: [cB, r2, bW], kgBDis: [cB + 4, r2 + 4, bW - 8]};
     for (const id in BP) Object.assign($('#' + id).style, {left: BP[id][0] + 'px', top: BP[id][1] + 'px', width: BP[id][2] + 'px', height: id === 'kgBKang' ? '' : BP[id][2] * .424 + 'px'});
     $('#kgMeldB').style.fontSize = Math.round(bH * .38) + 'px';
     // ตัวละครซ้าย/ขวา นั่งบนเก้าอี้ของฉาก ป้ายชื่อบังเบาะ
