@@ -311,7 +311,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #mStars .st{position:absolute;top:-6px;font-size:38px;filter:grayscale(1) brightness(.6);transition:filter .3s}
 #mStars .st.on{filter:none;animation:pop2 .5s}
 #mEarn{left:870px;top:132px;font-size:28px;font-weight:800;color:#ffe27a;text-shadow:0 2px 0 #5b2d10}
-#mRow{left:186px;top:252px;width:770px;height:350px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 50px),transparent)}
+#mRow{left:186px;top:290px;width:770px;height:350px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 50px),transparent)}
 #mRow::-webkit-scrollbar{display:none}
 #mRowIn{display:flex;gap:10px;height:100%;padding:0 30px;width:max-content}
 #mCnt{left:300px;top:118px;background:rgba(70,40,22,.85);color:#fff;font-size:26px;font-weight:800;border-radius:20px;padding:4px 18px;border:3px solid #5a321d}
@@ -1975,7 +1975,7 @@ const Match = (() => {
     el.innerHTML = `<img class="p" src="${A['mc' + who + '_0'][0]}" alt=""><div class="ord${want.length > 1 ? ' two' : ''}">${want.map((w, j) => `<span class="it" data-j="${j}"><img src="${icon(w.it)}" alt=""><b>x${w.need}</b></span>`).join('')}</div><div class="pat"><i></i></div>`;
     rowIn.appendChild(el); custs.push(c); cntUpd();
   }
-  function custXY(c) { return [186 + c.el.offsetLeft - row.scrollLeft + 125, 380]; }
+  function custXY(c) { return [186 + c.el.offsetLeft - row.scrollLeft + 125, 420]; }
   function leave(c, happy) {
     custs = custs.filter(x => x !== c); const [x, y] = custXY(c);
     if (happy) c.el.querySelector('img.p').src = A['mc' + c.who + '_1'][0]; else mFloat(x, y, '😢', '#fff');
