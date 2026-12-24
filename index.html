@@ -2170,7 +2170,7 @@ const KG = (() => {
   const im = (id, key) => { $(id).src = A[key][0]; };
   // ฉากโต๊ะไพ่: [รูป, เก้าอี้ซ้าย(x,y เบาะ), เก้าอี้ขวา, ขอบโต๊ะบน] พิกัดในรูปต้นฉบับ
   const BGS = [['kg_bg2', [465, 452], [1673, 452], 237], ['kg_bg3', [502, 476], [1572, 476], 295], ['kg_bg4', [548, 492], [1602, 492], 330]];
-  let bgI = -1, Ws = 1672, dx = 0;
+  let bgI = -1, Ws = 1672, dx = 0, OUT = 75, RAISE = 55;
   function setBg(i) { i = (i >= 0 && i < BGS.length) ? i : 0; if (i === bgI) return; bgI = i; im('#kgBg', BGS[i][0]); $('#kgBlur').style.backgroundImage = `url(${A[BGS[i][0]][0]})`; fit(); }
   '#kgDeck,#kgDeckN,#kgArrow,#kgDisW,#kgDisL,#kgMelds,#kgMsg'.split(',').forEach(q => $(q).classList.add('kgTy'));
   const outer = $('#kgOuter');
@@ -2221,7 +2221,7 @@ const KG = (() => {
   let G = null;
   function newGame(seats) {
     const d = [...Array(52).keys()]; for (let i = 51; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
-    G = {id: Date.now() % 1e9, bg: Math.floor(Math.random() * 3), seats, n: seats.length, deck: d, dis: [], disP: [], hands: seats.map(() => []), melds: [], turn: 0, phase: 'draw', picked: -1, turns: 1, res: null, log: [], lid: 0};
+    G = {id: Date.now() % 1e9, bg: Math.max(0, bgI), seats, n: seats.length, deck: d, dis: [], disP: [], hands: seats.map(() => []), melds: [], turn: 0, phase: 'draw', picked: -1, turns: 1, res: null, log: [], lid: 0};
     for (let i = 0; i < 7; i++) for (let p = 0; p < G.n; p++) G.hands[p].push(G.deck.pop());
     G.dis.push(G.deck.pop()); G.disP.push(-1); logE({k: 'deal'});
   }
@@ -2398,13 +2398,13 @@ const KG = (() => {
     for (const id in BP) Object.assign($('#' + id).style, {left: BP[id][0] + 'px', top: BP[id][1] + 'px'});
     // ตัวละครซ้าย/ขวา นั่งบนเก้าอี้ของฉาก ป้ายชื่อบังเบาะ
     [[1, B[1]], [3, B[2]]].forEach(([sl, [cx, cy]]) => {
-      let x = X(cx), y = cy * sc; x = sl === 1 ? Math.max(x, 150 - dx) : Math.min(x, (grid ? 1522 : 1262) + dx);   // ฝั่งขวาไม่ให้ทับปุ่ม
-      const c = $('#kgC' + sl), w = 285, ck = A[`kc_${G && seatAt(sl) >= 0 ? chOf(sl) : SLOT_CH[sl]}0`], h = w * ck[2] / ck[1];
-      Object.assign(c.style, {left: x - w / 2 + 'px', top: y + 70 - h + 'px', width: w + 'px'});
-      const P = $('#kgP' + sl), pl = x - 115, pt = y - 38; Object.assign(P.style, {left: pl + 'px', top: pt + 'px'});
+      let x = X(cx + (sl === 1 ? -OUT : OUT)), y = cy * sc; x = sl === 1 ? Math.max(x, 150 - dx) : Math.min(x, (grid ? 1522 : 1262) + dx);   // ฝั่งขวาไม่ให้ทับปุ่ม
+      const c = $('#kgC' + sl), w = 262, ck = A[`kc_${G && seatAt(sl) >= 0 ? chOf(sl) : SLOT_CH[sl]}0`], h = w * ck[2] / ck[1];
+      Object.assign(c.style, {left: x - w / 2 + 'px', top: y - RAISE - h + 'px', width: w + 'px'});
+      const P = $('#kgP' + sl), pl = x - 115, pt = y - RAISE - 30; Object.assign(P.style, {left: pl + 'px', top: pt + 'px'});
       const Q = $('#kgQ' + sl); Object.assign(Q.style, {left: (sl === 1 ? pl - 29 : pl + 230 - 55) + 'px', top: pt - 37 + 'px'});
-      const T = document.querySelector(`.kgTap[data-s="${sl}"]`); Object.assign(T.style, {left: x - 130 + 'px', top: y + 40 - h + 'px', height: h - 60 + 'px'});
-      SEATXY[sl][0] = x; SEATXY[sl][1] = y - 100; FACEXY[sl][0] = x; FACEXY[sl][1] = y + 70 - h * .7; REVX[sl] = [sl === 1 ? x - 140 : x - 260, y + 120];
+      const T = document.querySelector(`.kgTap[data-s="${sl}"]`); Object.assign(T.style, {left: x - 130 + 'px', top: y - RAISE - h + 'px', height: h - 30 + 'px'});
+      SEATXY[sl][0] = x; SEATXY[sl][1] = y - 100; FACEXY[sl][0] = x; FACEXY[sl][1] = y - RAISE - h * .7; REVX[sl] = [sl === 1 ? x - 140 : x - 260, y + 120];
     });
     { const c = $('#kgC2'), w = 222, ck = A[`kc_${G && seatAt(2) >= 0 ? chOf(2) : 'm'}0`], h = w * ck[2] / ck[1], rb = B[3] * sc + 40;
       c.style.top = rb - h + 'px'; $('#kgP2').style.top = rb - 190 + 'px'; $('#kgQ2').style.top = rb - 227 + 'px'; const T = document.querySelector('.kgTap[data-s="2"]'); T.style.top = rb - h + 'px';
@@ -2653,7 +2653,7 @@ const KG = (() => {
   $('#kgLbBack').onclick = () => close();
   $('#kgLbTitle').src = A.kg_title[0];
   K.addEventListener('pointerdown', e => { if (e.target.closest('#kgExit .hot,.kgBtn,#kgMeldB,.kgHot,.kgCard,#kgDisW,#kgSort,.lb,.hot,button')) Music.sfx('click'); }, true);
-  function open() { Music.play('kang'); K.classList.add('on'); bgI = -1; LK = ''; setBg(0); G = null; Dress.avatar().then(u => { $('#kgAva').src = u; }).catch(() => {}); ['#kgHand', '#kgMelds'].forEach(s => $(s).innerHTML = ''); showMenu(); getRoom(); if (!S.kg.seenHelp) { S.kg.seenHelp = 1; save(); $('#kgHelpP').classList.add('on'); } }
+  function open() { Music.play('kang'); K.classList.add('on'); bgI = -1; LK = ''; setBg(Math.floor(Math.random() * BGS.length)); G = null; Dress.avatar().then(u => { $('#kgAva').src = u; }).catch(() => {}); ['#kgHand', '#kgMelds'].forEach(s => $(s).innerHTML = ''); showMenu(); getRoom(); if (!S.kg.seenHelp) { S.kg.seenHelp = 1; save(); $('#kgHelpP').classList.add('on'); } }
   $('#kgExitImg').src = A.kg_exitP[0];
   $('#kgExOk').onclick = () => { $('#kgExit').classList.remove('on'); close(true); };
   $('#kgExNo').onclick = $('#kgExX').onclick = () => $('#kgExit').classList.remove('on');
@@ -2661,7 +2661,7 @@ const KG = (() => {
     if (!ok && G && G.phase !== 'over' && G.hands[mySeat]) { $('#kgExit').classList.add('on'); return; }
     clearTimeout(botT); leaveRoom(); K.classList.remove('on'); $('#kgEnd').classList.remove('on'); hideLobby(); save(); Home.show();
   }
-  return {open, _d: {get G() { return G; }, get mode() { return mode; }, startSolo, act, botAction, showEnd, render, drawTable}};
+  return {open, _d: {get G() { return G; }, get mode() { return mode; }, startSolo, act, botAction, showEnd, render, drawTable, tune(o, r) { OUT = o; RAISE = r; fit(); }}};
 })();
 
 $('#homeBtn').onclick = () => { if (typeof kOpen !== 'undefined' && kOpen) closeKitchen(); Home.show(); };
