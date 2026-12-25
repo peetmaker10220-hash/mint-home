@@ -295,6 +295,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #match{position:fixed;inset:0;z-index:46;display:none;overflow:hidden;background:#5a3a22;touch-action:none}
 #match.on{display:block}
 #mBlur{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(18px) brightness(.7)}
+#mStage .mSide{position:absolute;top:0;width:140px;height:2346px;pointer-events:none}
 #mStage{position:absolute;left:0;top:0;width:1086px;height:2346px;transform-origin:0 0}
 #mStage>*{position:absolute}
 #mBg{left:0;top:0;width:1086px;height:2346px}
@@ -540,7 +541,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 </head>
 <body>
 <div id="match"><div id="mBlur"></div><div id="mStage">
-  <img id="mBg" alt="">
+  <canvas id="mSideL" class="mSide" width="140" height="2346" style="left:-140px"></canvas><canvas id="mSideR" class="mSide" width="140" height="2346" style="left:1086px"></canvas><img id="mBg" alt="">
   <div class="mHot" id="mBack" style="left:30px;top:36px;width:92px;height:92px"></div>
   <div class="mHot" id="mFridge" style="left:16px;top:165px;width:155px;height:235px"></div>
   <div class="mHot" id="mBasket" style="left:16px;top:418px;width:165px;height:210px"></div>
@@ -1917,7 +1918,9 @@ const Match = (() => {
   const VAL = [0, 3, 8, 20, 45, 100, 220, 450, 900, 1800], MAXC = 10, MAXLV = 9;
   const COLS = [70, 208, 345, 481, 617, 754, 891], ROWS = [671, 793, 915, 1038, 1161, 1285, 1409, 1533, 1657, 1781, 1906], NCOL = 7, NR = 11, NC = 77, SH = 2346;
   const M = $('#match'), st = $('#mStage'), row = $('#mRow'), rowIn = $('#mRowIn');
-  $('#mBg').src = A.mg_bg[0]; $('#mBlur').style.backgroundImage = `url(${A.mg_bg[0]})`;
+  $('#mBg').src = A.mg_bg[0];
+  // ขอบซ้าย/ขวาเสริม: ยืดแถบขอบภาพพื้นหลัง (สะท้อน+เบลอเล็กน้อย) เพื่อให้เต็มจอที่กว้างกว่าฉากเล็กน้อย
+  { const im = new Image(); im.onload = () => { const P = 140; const E = 16; [['#mSideL', 0], ['#mSideR', 1086 - E]].forEach(([id, sx]) => { const c = $(id).getContext('2d'); c.translate(P, 0); c.scale(-1, 1); c.filter = 'blur(3px)'; c.drawImage(im, sx, 0, E, SH, -6, 0, P + 12, SH); }); }; im.src = A.mg_bg[0]; } $('#mBlur').style.backgroundImage = `url(${A.mg_bg[0]})`;
   S.mg = Object.assign({served: 0}, S.mg || {});
   let k = 1, board = [], custs = [], running = false, last = 0, nextC = 0, cid = 0;
   const icon = it => A[`mg${it[0]}_${it[1] - 1}`][0];
@@ -2169,7 +2172,13 @@ const Match = (() => {
     $('#mCoin').textContent = Math.floor(S.coins - pend).toLocaleString(); $('#mGem').textContent = (S.gems || 0).toLocaleString();
     requestAnimationFrame(loop);
   }
-  function fit() { const vw = innerWidth, vh = innerHeight; k = Math.min(vw / 1086, vh / SH); st.style.transform = `scale(${k})`; st.style.left = (vw - 1086 * k) / 2 + 'px'; st.style.top = (vh - SH * k) / 2 + 'px'; }
+  function fit() {
+    // เต็มจอ: ตัดขอบบน/ล่างที่ว่างได้ไม่เกิน 70 (บน 20 ล่าง 50) แล้วต่อขอบซ้าย/ขวาด้วยภาพสะท้อนไม่เกิน 140 ต่อข้าง
+    const vw = innerWidth, vh = innerHeight; let Hs = SH, top = 0;
+    if (vh / vw < SH / 1086) { Hs = Math.max(SH - 70, 1086 * vh / vw); top = (SH - Hs) * 20 / 70; }
+    k = Math.min(vw / 1086, vh / Hs);
+    st.style.transform = `scale(${k})`; st.style.left = (vw - 1086 * k) / 2 + 'px'; st.style.top = (vh - Hs * k) / 2 - top * k + 'px';
+  }
   addEventListener('resize', () => { if (M.classList.contains('on')) { fit(); cntUpd(); } });
   function start() {
     custs.forEach(c => c.el.remove()); custs = [];
