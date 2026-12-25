@@ -613,7 +613,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
   <div id="rMd"><div class="in"><img class="b" alt=""><img class="m" alt=""><img class="k" alt=""><div class="t"></div><div class="t"></div><div class="hp"></div><div class="hp"></div></div></div><img class="rP" id="rP_tb1" alt="" style="left:0px;top:1327px;z-index:1"><img class="rP" id="rP_tb2" alt="" style="left:0px;top:1273px;z-index:1"><div id="rFlash"></div></div>
   <div id="rBack">←</div><div id="rTitle"></div><div id="rInc"></div><div id="rSet">⚙️</div><div id="rDrs">👗</div><div id="rCoin">🪙 <b id="rCoinN">0</b></div>
   <div id="rPan"><div class="box"></div></div><div id="rSoon">🔨 เร็วๆ นี้: ซ่อมหลังคา หน้าต่าง ประตู และของในห้อง</div></div>
-<div id="hPick"><div class="box"><div class="h">🏡 ดูบ้านทั้งหมด</div><div class="it" data-h="0">🏠 บ้านหลังแรก<small>บ้านหิมะที่ซ่อมอยู่ตอนนี้</small></div><div class="it" data-h="1">🏚️ บ้านร้างกลางฝน<small>ฉากใหม่ (กำลังสร้าง)</small></div><div class="x">ปิด</div></div></div>
+<div id="hPick"><div class="box"><div class="h">🏡 ดูบ้านทั้งหมด</div><div class="it" data-h="0">🏠 บ้านหลังแรก<small>บ้านหิมะที่ซ่อมอยู่ตอนนี้</small></div><div class="it" data-h="1">🏚️ บ้านร้างกลางฝน<small>ห้องที่ต้องซ่อมใหม่ทั้งหลัง</small></div><div class="x">ปิด</div></div></div>
 <div id="dress"><div id="dBlur"></div><div id="dStage">
   <img id="dBg" alt=""><div id="dShadow"></div><div id="dChar"><img id="dHeadB" alt=""><img id="dBody" alt=""><img id="dFace" alt=""><img id="dHead" alt=""></div><img id="dUi" alt="">
   <div class="dHot" id="dBack" style="left:16px;top:30px;width:96px;height:92px"></div>
@@ -1892,9 +1892,9 @@ const Home = (() => {
   function enter(fn) { Music.play('house'); T.classList.add('hide'); alive = false; clearInterval(fT); build(null); if (fn) setTimeout(fn, 350); }
   const soon = n => () => toast(`${n} — เร็วๆ นี้นะคะ ✨`);
   $('#hStart').onclick = () => KG.open();
-  $('#hView').onclick = () => $('#hPick').classList.add('on');
-  $('#hPick').onclick = e => { const it = e.target.closest('.it'); if (it || e.target.closest('.x') || e.target.id === 'hPick') $('#hPick').classList.remove('on'); if (!it) return; if (it.dataset.h === '0') enter(); else Rain.open(); };
-  $('#hRepair').onclick = () => enter(() => $('#openShop').click());
+  $('#hView').onclick = () => { $('#hPick').dataset.m = ''; $('#hPick .h').textContent = '🏡 ดูบ้านทั้งหมด'; $('#hPick').classList.add('on'); };
+  $('#hPick').onclick = e => { const it = e.target.closest('.it'); if (it || e.target.closest('.x') || e.target.id === 'hPick') $('#hPick').classList.remove('on'); if (!it) return; if (it.dataset.h === '0') enter($('#hPick').dataset.m === 'fix' ? () => $('#openShop').click() : null); else Rain.open(); };
+  $('#hRepair').onclick = () => { $('#hPick').dataset.m = 'fix'; $('#hPick .h').textContent = '🔨 เลือกบ้านที่จะซ่อม'; $('#hPick').classList.add('on'); };
   $('#hCook1').onclick = () => enter(() => openKitchen());
   $('#hCoinP').onclick = () => enter(() => openKitchen());
   $('#hCook2').onclick = () => Match.open();
