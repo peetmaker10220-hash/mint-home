@@ -382,8 +382,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #rStage{position:absolute;left:0;top:0;width:852px;height:1846px;transform-origin:0 0}
 #rBg,#rBg2,#rBg3,#rBg4{position:absolute;inset:0;width:852px;height:1846px}#rBg2,#rBg3,#rBg4{opacity:0;transition:opacity 1.2s}
 #rWin{left:585px;top:440px;width:210px;height:430px}.rFix{position:absolute;cursor:pointer;z-index:2}
-.rFix .tag{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:22px;background:linear-gradient(#ffcf6a,#f08a1c);border:4px solid #fff3d6;color:#fff;font-weight:900;font-size:26px;text-align:center;line-height:1.25;white-space:nowrap;box-shadow:0 5px 0 #a5560f,0 0 24px rgba(255,190,80,.8);animation:rWinP 1.4s ease-in-out infinite}
-#rRoof .tag{top:78%}.rFix .tag b{font-size:28px;color:#fff7c2}@keyframes rWinP{50%{transform:translate(-50%,-50%) scale(1.07)}}
+.rFix .tag{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:22px;background:linear-gradient(#ffcf6a,#f08a1c);border:4px solid #fff3d6;color:#fff;font-weight:900;font-size:26px;text-align:center;line-height:1.25;white-space:nowrap;box-shadow:0 5px 0 #a5560f,0 0 24px rgba(255,190,80,.8);display:none;pointer-events:none}
+.rFix.pop .tag{display:block;pointer-events:auto;animation:rPop .28s cubic-bezier(.3,1.6,.5,1)}@keyframes rPop{from{transform:translate(-50%,-50%) scale(.2);opacity:0}}
+#rRoof .tag{top:78%}.rFix .tag b{font-size:28px;color:#fff7c2}
 #rMd .in{position:absolute;inset:0;transform-origin:50% 100%;animation:rBreath 4.2s ease-in-out infinite}
 #rMd{transition:opacity .6s,left .1s,top .1s}#rMd img{position:absolute;left:0;top:0;width:330px;height:480px}#rMd .m,#rMd .k{opacity:0}
 #rMd .t{position:absolute;left:0;top:0;width:330px;height:480px;opacity:0;background-size:1650px 480px;transition:opacity .3s ease-in-out}
@@ -394,7 +395,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #rBack{position:absolute;left:14px;top:14px;width:54px;height:54px;border-radius:50%;background:linear-gradient(#ffc061,#f08a1c);border:3px solid #fff3d6;color:#fff;font:900 32px/48px sans-serif;text-align:center;box-shadow:0 3px 0 #a5560f;cursor:pointer;z-index:3}
 #rTitle{position:absolute;left:78px;top:20px;padding:8px 14px;border-radius:20px;background:rgba(40,24,16,.75);color:#ffe9c8;font-weight:800;font-size:16px;border:2px solid rgba(255,220,170,.5)}
 #rCoin{position:absolute;right:14px;top:20px;padding:8px 14px;border-radius:20px;background:rgba(40,24,16,.75);color:#ffe27a;font-weight:800;font-size:16px;border:2px solid rgba(255,220,170,.5)}
-#rSoon{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90%;padding:10px 16px;border-radius:18px;background:rgba(40,24,16,.78);color:#ffe9c8;font-size:14px;font-weight:700;text-align:center;border:2px solid rgba(255,220,170,.4)}
+#rSoon{display:none;position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90%;padding:10px 16px;border-radius:18px;background:rgba(40,24,16,.78);color:#ffe9c8;font-size:14px;font-weight:700;text-align:center;border:2px solid rgba(255,220,170,.4)}
 #hPick{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(20,12,8,.55)}#hPick.on{display:flex}
 #hPick .box{width:min(340px,86vw);background:#fff6e6;border:4px solid #f0b56a;border-radius:24px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #hPick .h{font-size:20px;font-weight:900;color:#8a4a18;text-align:center;margin-bottom:10px}
@@ -2252,12 +2253,17 @@ const Rain = (() => {
   const FIX = [['rWin', 300, '🪟 ซ่อมหน้าต่างเรียบร้อย! ลมฝนไม่เข้าแล้ว'], ['rRoof', 500, '🏠 ซ่อมหลังคาเรียบร้อย! ฝนไม่รั่วแล้ว'], ['rDoor', 400, '🚪 ซ่อมประตูเรียบร้อย! ปิดประตูกันลมได้แล้ว']];
   let PUD = 1512, DRIP = true;
   function state(anim) { const v = S.rn.lv, w = v >= 1; $('#rBg2').style.opacity = v === 1 ? 1 : 0; $('#rBg3').style.opacity = v === 2 ? 1 : 0; $('#rBg4').style.opacity = v >= 3 ? 1 : 0;
-    FIX.forEach(([id], i) => $('#' + id).style.display = v === i ? '' : 'none'); PUD = w ? 1545 : 1512; DRIP = v < 2;
+    FIX.forEach(([id], i) => { const e = $('#' + id); e.style.display = i >= v ? '' : 'none'; e.classList.remove('pop'); }); PUD = w ? 1545 : 1512; DRIP = v < 2;
     ZONES.length = 0; if (v < 3) ZONES.push([160, 470, 350, 990]); if (v < 2) ZONES.push([200, 40, 590, 250]); if (!w) ZONES.push([595, 440, 790, 860]); drops = [];
     const put = () => { md.style.left = (w ? 150 : 188) + 'px'; md.style.top = (w ? 845 : 770) + 'px'; };
     if (anim === 1) { md.style.opacity = 0; setTimeout(() => { put(); md.style.opacity = 1; }, 700); } else put();
     $('#rSoon').textContent = ['🔨 แตะที่หน้าต่างเพื่อซ่อม', '🔨 แตะที่หลังคาเพื่อซ่อม', '🔨 แตะที่ประตูเพื่อซ่อม', '🔨 เร็วๆ นี้: ซ่อมของในห้อง'][Math.min(v, 3)]; }
-  FIX.forEach(([id, cost, msg], i) => $('#' + id).onclick = () => { if (S.rn.lv !== i) return; if (S.coins < cost) return toast(`เหรียญไม่พอ ต้องใช้ ${cost} เหรียญ 🪙`);
+  // แตะส่วนของบ้าน → ไอคอนซ่อมเด้งขึ้นมา (หายเองใน 3.5 วิ) → แตะไอคอนเพื่อซ่อม
+  let popT = 0;
+  FIX.forEach(([id, cost, msg], i) => $('#' + id).onclick = e => { const el = $('#' + id);
+    if (!e.target.closest('.tag')) { FIX.forEach(([o]) => $('#' + o).classList.remove('pop')); const tg = el.querySelector('.tag'); tg.style.left = Math.max(90, Math.min(el.clientWidth - 10, e.offsetX)) + 'px'; tg.style.top = e.offsetY - 70 + 'px'; el.classList.add('pop'); Music.sfx('pop'); clearTimeout(popT); popT = setTimeout(() => el.classList.remove('pop'), 3500); return; }
+    el.classList.remove('pop');
+    if (S.rn.lv !== i) return toast(`ต้องซ่อม${['หน้าต่าง', 'หลังคา', 'ประตู'][S.rn.lv]}ก่อนนะ`); if (S.coins < cost) return toast(`เหรียญไม่พอ ต้องใช้ ${cost} เหรียญ 🪙`);
     S.coins -= cost; S.rn.lv = i + 1; save(); $('#rCoinN').textContent = Math.floor(S.coins).toLocaleString();
     Music.sfx('magic'); setTimeout(() => Music.sfx('sparkle'), 500); state(i === 0 ? 1 : 2); toast(msg); });
   // ฝนด้านนอก (ช่องหลังคา หน้าต่าง ประตู) + น้ำหยดลงแอ่ง
