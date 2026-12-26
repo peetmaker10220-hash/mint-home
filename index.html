@@ -355,6 +355,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #mInv .x{position:absolute;right:-20px;top:-20px;width:66px;height:66px;border-radius:50%;background:#e9b77c;border:5px solid #8a5a2e;color:#5a2e08;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #mStage .mGC{position:absolute;inset:4px;display:flex;align-items:center;justify-content:center;animation:mGCb 1.1s ease-in-out infinite;cursor:pointer;z-index:1}
 #mStage .mGC img{width:104px;height:104px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}#mStage .mGC em{position:absolute;z-index:2;background:rgba(255,255,255,.85);border-radius:12px;padding:0 6px;right:6px;bottom:2px;font-style:normal;font-size:30px;font-weight:900;color:#7a4300;text-shadow:0 0 4px #fff,0 2px 0 #fff;line-height:1}#mStage .mGC.e em{color:#05507a}#mStage .mGC b{font-size:26px;font-weight:900;color:#7a4300;text-shadow:0 2px 0 #fff}#mStage .mGC.e b{color:#05507a}
+#mStage .mGC i{position:absolute;z-index:2;left:4px;top:0;font-style:normal;font-size:24px;font-weight:900;color:#fff;background:linear-gradient(#ffb02e,#e86a00);border-radius:10px;padding:0 7px;box-shadow:0 2px 0 rgba(0,0,0,.25)}#mStage .mGC.e i{background:linear-gradient(#4fd2ff,#2a7bff)}
+#mStage .mGC.l1 img{width:110px;height:110px}#mStage .mGC.l2 img{width:116px;height:116px;filter:drop-shadow(0 0 8px #fff6a0) drop-shadow(0 2px 3px rgba(0,0,0,.3))}#mStage .mGC.l3 img,#mStage .mGC.l4 img,#mStage .mGC.l5 img{width:122px;height:122px;filter:drop-shadow(0 0 12px #ffe45c) drop-shadow(0 0 4px #fff) drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 @keyframes mGCb{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.06)}}
 #mStage .mGift img{width:110px;height:110px;display:block}
 #mStage .mGift{position:absolute;z-index:30;font-size:72px;pointer-events:none;filter:drop-shadow(0 0 10px #fff) drop-shadow(0 4px 4px rgba(0,0,0,.35))}
@@ -2002,7 +2004,7 @@ const Match = (() => {
     const it = board[i], d = cells[i];
     const lv = it ? it[1] : 0;
     d.innerHTML = it ? (lv >= 7 ? '<i class="mRay"></i>' : '') + `<img src="${icon(it)}" alt="">` + (lv >= 8 ? '<b class="mTw t1">✦</b><b class="mTw t2">✦</b><b class="mTw t3">✦</b>' : '') + (lv >= 9 ? '<b class="mCrown">👑</b>' : '') : '';
-    if (!it && gf[i]) d.innerHTML = `<div class="mGC${gf[i][0] ? ' e' : ''}"><img src="${gf[i][0] ? A.mg_orb[0] : A.mg_coin[0]}" alt=""><em>+${gf[i][1]}</em></div>`;
+    if (!it && gf[i]) { const gl = gLv(gf[i]); d.innerHTML = `<div class="mGC${gf[i][0] ? ' e' : ''} l${gl}"><i>Lv${gl + 1}</i><img src="${gf[i][0] ? A.mg_orb[0] : A.mg_coin[0]}" alt=""><em>+${gf[i][1]}</em></div>`; }
     d.className = 'mCell' + (lv >= 4 ? ' glow g' + lv : !it && gf[i] ? ' glow g4' : '') + (cls ? ' ' + cls : ''); if (cls) setTimeout(() => d.classList.remove(cls), 500);
   }
   const keep = () => { S.mg.board = board; save(); };
@@ -2114,12 +2116,15 @@ const Match = (() => {
   // ---- รางวัลพิเศษเมื่อรวมได้ระดับ 3 ขึ้นไป (สุ่ม): พลังงาน หรือ เหรียญ ----
   // ของรางวัลเด้งไปอยู่ช่องว่างที่ใกล้ที่สุด ต้องแตะถึงจะได้รับ
   let gf = {};
+  // ระดับของรางวัล: รวม 2 อันที่เหมือนกัน (ชนิด+ระดับเดียวกัน) = ระดับถัดไป ได้มากกว่าเดิม
+  const GV = [[10, 25, 60, 150, 380, 1000], [1, 3, 7, 16, 36, 80]], GMAX = 5;
+  const gLv = g => { if (typeof g[2] === 'number') return g[2]; const t = GV[g[0]]; let l = 0; while (l < GMAX && t[l + 1] <= g[1]) l++; return l; };
   function bonus(i, lv) {
     if (Math.random() > .1 + lv * .03) return;   // ระดับ 3 ≈ 19% ... ระดับ 9 ≈ 37%
-    const [x, y] = cellXY(i), en = Math.random() < .5, amt = en ? 1 + Math.floor(Math.random() * (lv - 1)) : Math.round((5 + Math.random() * 10) * lv * (lv - 1) / 2);
+    const [x, y] = cellXY(i), en = Math.random() < .5, gl = Math.min(2, Math.floor((lv - 3) / 2)), amt = GV[en ? 1 : 0][gl];
     const em = emptyCells(); if (em.length) {
       const j = em.sort((a, b) => { const [ax, ay] = cellXY(a), [bx, by] = cellXY(b); return Math.hypot(ax - x, ay - y) - Math.hypot(bx - x, by - y); })[0], [tx, ty] = cellXY(j);
-      gf[j] = [en ? 1 : 0, amt]; S.mg.gifts = gf; save(); cells[j].classList.add('busy');
+      gf[j] = [en ? 1 : 0, amt, gl]; S.mg.gifts = gf; save(); cells[j].classList.add('busy');
       const g = document.createElement('div'); g.className = 'mGift'; g.innerHTML = `<img src="${en ? A.mg_orb[0] : A.mg_coin[0]}" alt="">`; g.style.left = x + 'px'; g.style.top = y + 'px'; st.appendChild(g);
       g.animate([{transform: 'translate(-50%,-50%) scale(.2)'}, {left: (x + tx) / 2 + 'px', top: Math.min(y, ty) - 130 + 'px', transform: 'translate(-50%,-50%) scale(1.4)', offset: .5}, {left: tx + 'px', top: ty + 'px', transform: 'translate(-50%,-50%) scale(.9)'}], {duration: 650, easing: 'ease-in-out', fill: 'forwards'});
       Music.sfx('sparkle'); mFloat(x, y - 10, '🎁 ของรางวัล!', en ? '#bff3ff' : '#ffe27a');
@@ -2172,12 +2177,12 @@ const Match = (() => {
   // ---- ลาก & วาง ----
   let drag = null, hi = null; const ghost = $('#mGhost');
   st.addEventListener('pointerdown', e => {
-    const d = e.target.closest('.mCell'); if (!d || !running) return; const i = +d.dataset.i; if (d.classList.contains('busy')) return; if (!board[i] && gf[i]) { e.preventDefault(); return claim(i); } if (!board[i]) return;
+    const d = e.target.closest('.mCell'); if (!d || !running) return; const i = +d.dataset.i; if (d.classList.contains('busy')) return; if (!board[i] && gf[i]) { e.preventDefault(); drag = {i, x: e.clientX, y: e.clientY, m: false, g: true}; return; } if (!board[i]) return;
     e.preventDefault(); drag = {i, x: e.clientX, y: e.clientY, m: false};
   });
   addEventListener('pointermove', e => {
     if (!drag) return;
-    if (!drag.m && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { drag.m = true; ghost.src = icon(board[drag.i]); ghost.style.width = 96 * k + 'px'; ghost.style.display = 'block'; cells[drag.i].style.opacity = .35; }
+    if (!drag.m && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { drag.m = true; ghost.src = drag.g ? (gf[drag.i][0] ? A.mg_orb[0] : A.mg_coin[0]) : icon(board[drag.i]); ghost.style.width = 96 * k + 'px'; ghost.style.display = 'block'; cells[drag.i].style.opacity = .35; }
     if (!drag.m) return;
     ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
     // เลื่อนแถวลูกค้าอัตโนมัติเมื่อลากไปชิดขอบ
@@ -2188,12 +2193,13 @@ const Match = (() => {
   });
   addEventListener('pointerup', e => {
     if (!drag) return; const d = drag; drag = null; ghost.style.display = 'none'; cells[d.i].style.opacity = 1; if (hi) hi.classList.remove('hi'); hi = null;
+    if (d.g) return gDrop(d, e);
     if (!d.m) { const it = board[d.i]; toast(`${CH[it[0]][1][it[1] - 1]}${it[1] < MAXLV ? ' → ' + CH[it[0]][1][it[1]] : ' • ขั้นสูงสุดแล้ว'}`); hint(d.i); return; }
     const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-mdrop]'); if (!t) return;
     if (t.dataset.mdrop === 'box') { if (S.mg.inv.length >= INVMAX) return toast('กล่องเก็บของเต็มแล้ว (20 ชิ้น)'); S.mg.inv.push(board[d.i]); board[d.i] = null; drawCell(d.i); keep(); invUI(); Music.sfx('pop'); toast('📦 เก็บใส่กล่องแล้ว'); return; }
     if (t.dataset.mdrop === 'trash') { const it = board[d.i]; board[d.i] = null; drawCell(d.i); keep(); Music.sfx('clonk'); const tr = $('#mTrash'); tr.classList.remove('shake'); void tr.offsetWidth; tr.classList.add('shake'); toast(`🗑️ ทิ้ง${CH[it[0]][1][it[1] - 1]}แล้ว`); return; }
     if (t.dataset.mdrop === 'c') { const c = custs.find(c => c.id == t.dataset.cid); if (c && !serve(d.i, c)) toast('ลูกค้าคนนี้ไม่ได้สั่งเมนูนี้ค่ะ'); return; }
-    const j = +t.dataset.i; if (j === d.i || cells[j].classList.contains('busy')) return; if (!board[j] && gf[j]) return toast('แตะของรางวัลเพื่อเก็บก่อนนะ');
+    const j = +t.dataset.i; if (j === d.i || cells[j].classList.contains('busy')) return; if (!board[j] && gf[j]) { gf[d.i] = gf[j]; delete gf[j]; board[j] = board[d.i]; board[d.i] = null; S.mg.gifts = gf; drawCell(d.i); drawCell(j); keep(); return; }
     const a = board[d.i], b = board[j];
     if (b && a[0] === b[0] && a[1] === b[1]) {
       if (a[1] >= MAXLV) { toast('ขั้นสูงสุดแล้ว นำไปขายให้ลูกค้าได้เลย'); return; }
@@ -2204,6 +2210,25 @@ const Match = (() => {
     keep();
   });
   addEventListener('pointercancel', () => { if (drag) cells[drag.i].style.opacity = 1; drag = null; ghost.style.display = 'none'; });
+  function gDrop(d, e) {
+    if (!d.m) return claim(d.i);
+    const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-mdrop]'); if (!t) return;
+    if (t.dataset.mdrop !== 'cell') return toast('แตะของรางวัลเพื่อเก็บ หรือลากไปรวมกับอันที่เหมือนกันนะ');
+    const j = +t.dataset.i, a = gf[d.i]; if (j === d.i || cells[j].classList.contains('busy')) return;
+    const b = gf[j];
+    if (!board[j] && b) {
+      const la = gLv(a), lb = gLv(b);
+      if (a[0] === b[0] && la === lb) {
+        if (la >= GMAX) return toast('ของรางวัลระดับสูงสุดแล้ว แตะเพื่อเก็บได้เลย');
+        gf[j] = [a[0], GV[a[0]][la + 1], la + 1]; delete gf[d.i]; S.mg.gifts = gf; drawCell(d.i); drawCell(j, 'merge'); save();
+        const [x, y] = cellXY(j); Music.sfx('sparkle'); mFloat(x, y - 60, `${a[0] ? '⚡' : '🪙'} Lv${la + 2} +${gf[j][1]}`, a[0] ? '#bff3ff' : '#ffe27a'); if (la + 1 >= 3) burst(x, y, la + 2);
+        return;
+      }
+      gf[d.i] = b; gf[j] = a; S.mg.gifts = gf; drawCell(d.i); drawCell(j); save(); return;
+    }
+    // ช่องว่าง = ย้าย / ช่องที่มีของ = สลับที่
+    gf[j] = a; delete gf[d.i]; if (board[j]) { board[d.i] = board[j]; board[j] = null; } S.mg.gifts = gf; drawCell(d.i); drawCell(j); keep();
+  }
   function hint(i) { const it = board[i]; for (let j = 0; j < NC; j++) if (j !== i && board[j] && board[j][0] === it[0] && board[j][1] === it[1]) { cells[j].classList.add('hint'); setTimeout(() => cells[j].classList.remove('hint'), 1500); } }
   // ---- ตู้เย็น: กด 1 ครั้ง = ของ 1 ชิ้น บินจากตู้เย็นไปช่องว่าง ----
   function tapSrc(src, el, from) {
