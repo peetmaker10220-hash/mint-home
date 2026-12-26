@@ -2866,7 +2866,7 @@ const Bomb = (() => {
 <div class="zone" id="bmPad" style="left:10px;top:523px;width:280px;height:280px"></div><div id="bmBtn"><img alt=""></div>
 <div id="bmTip"></div><div class="pop" id="bmPop"><div class="card" id="bmCard"></div></div></div>`;
   document.body.appendChild(el);
-  const st = el.querySelector('#bmSt'), cv = el.querySelector('#bmCv'), g = cv.getContext('2d'), pop = el.querySelector('#bmPop'), card = el.querySelector('#bmCard');
+  const st = el.querySelector('#bmSt'), cv = el.querySelector('#bmCv'), g = cv.getContext('2d'), _sm = (g.imageSmoothingQuality = 'high'), pop = el.querySelector('#bmPop'), card = el.querySelector('#bmCard');
   el.querySelector('img.bg').src = A.bm_bg[0]; el.querySelector('img.blr').src = A.bm_bg[0];
   const IM = {}; const im = k => { if (!IM[k]) { IM[k] = new Image(); IM[k].src = A[k][0]; } return IM[k]; };
   S.bm = Object.assign({ch: 0, wins: 0, games: 0}, S.bm || {});
@@ -3165,8 +3165,8 @@ const Bomb = (() => {
     // วัตถุเรียงตามแถว (ให้ตัวละครบังกันถูก)
     for (let y = 0; y < GH; y++) {
       for (let x = 0; x < GW; x++) { const c = G.grid[idx(x, y)], px = X0 + x * CX, py = Y0 + y * CY;
-        if (c === '#') { const sk = stK(x, y), i2 = im(sk), w = CX * 1.02, h = w * A[sk][2] / A[sk][1]; g.drawImage(i2, px + (CX - w) / 2, py + CY - h + 2, w, h); }
-        if (c === 'c') { const ck = crK(x, y), i2 = im(ck), w = CX * .98, h = w * A[ck][2] / A[ck][1]; g.drawImage(i2, px + (CX - w) / 2, py + CY - h + 1, w, h); } }
+        if (c === '#') { const sk = stK(x, y), i2 = im(sk), w = CX * 1.02, h = Math.min(w * A[sk][2] / A[sk][1], CY * 1.42); g.drawImage(i2, px + (CX - w) / 2, py + CY - h + 2, w, h); }
+        if (c === 'c') { const ck = crK(x, y), i2 = im(ck), w = CX * .98, h = Math.min(w * A[ck][2] / A[ck][1], CY * 1.38); g.drawImage(i2, px + (CX - w) / 2, py + CY - h + 1, w, h); } }
       for (const d of G.deb) if (d.y === y) { if (!d.sp) { d.sp = 1; for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), v = 90 + Math.random() * 170; PT.push({x: cxp(d.x), y: cyp(d.y), vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: .6 + Math.random() * .3, w: 6 + Math.random() * 10, h: 4 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - .5) * 18, c: ['#c9853d', '#a86428', '#e0a45a'][i % 3], g: 520}); } } const q = d.t / .8, i2 = im('bm_debris'), w = CX * (1 + q * .3); g.globalAlpha = 1 - q; g.drawImage(i2, X0 + d.x * CX + (CX - w) / 2, Y0 + d.y * CY + CY * .1 - q * 10, w, w * A.bm_debris[2] / A.bm_debris[1]); g.globalAlpha = 1; }
       for (const b of G.B) if (b.y === y) { const i2 = im(CHR[b.ch].bomb), sp = b.t < .8 ? 22 : b.t < 1.6 ? 12 : 7, ph = Math.sin(now / 1000 * sp), sw = CX * .92 * (1 + ph * .07), sh2 = CX * .92 * (1 - ph * .06), bx = cxp(b.x), by = cyp(b.y) + CY * .38; g.save(); g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(bx, by - 2, sw * .36, 7, 0, 0, 7); g.fill(); if (b.t < .8) g.filter = `brightness(${1 + (Math.sin(now / 45) + 1) * .4})`; g.drawImage(i2, bx - sw / 2, by - sh2 - 2, sw, sh2); g.restore(); if (Math.random() < .5) PT.push({x: bx + sw * .2, y: by - sh2 + 4, vx: (Math.random() - .5) * 60, vy: -40 - Math.random() * 60, t: 0, d: .35, s: 2.5, c: Math.random() < .5 ? '#fff6a0' : '#ff9a2e', g: 60}); }
       if (G.mon) for (const m of G.M) if (Math.round(m.fy) === y) drawM(m, now);
