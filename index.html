@@ -3099,7 +3099,7 @@ const KG = (() => {
     const tOk = drawPh && topD !== undefined; $('#kgDisW').classList.toggle('can', !!tOk); $('#kgDisL').classList.toggle('can', !!tOk);
     $('#kgBTake').style.display = playPh ? 'none' : ''; $('#kgBTake').src = A[tOk ? 'kb_take_n' : 'kb_take_d'][0]; $('#kgBTake').style.pointerEvents = tOk ? '' : 'none';
     const cs = myHand().filter(c => sel.has(c));
-    $('#kgMeldB').classList.toggle('off', !playPh || !meldType(cs) || cs.length === myHand().length);
+    $('#kgMeldB').classList.toggle('off', !playPh || !meldType(cs));
     $('#kgBDis').classList.toggle('off', !playPh || cs.length !== 1 || (cs[0] === G.picked && myHand().length > 1));
   }
   let LK = '';
@@ -3249,7 +3249,7 @@ const KG = (() => {
   $('#kgBKang').onclick = () => { if (myTurn() && G.phase === 'draw') doAct({t: 'kang'}); };
   $('#kgBDraw').onclick = () => { if (myTurn() && G.phase === 'draw') doAct({t: 'draw'}); };
   $('#kgBPick').onclick = () => { if (!myTurn() || G.phase !== 'draw' || !G.dis.length) return; const top = G.dis[G.dis.length - 1], cs = myHand().filter(c => sel.has(c) && R(c) === R(top)); doAct({t: 'lai', cs}); };
-  $('#kgMeldB').onclick = () => { const cs = myHand().filter(c => sel.has(c)); if (meldType(cs) && cs.length < myHand().length) doAct({t: 'meld', cs}); };
+  $('#kgMeldB').onclick = () => { const cs = myHand().filter(c => sel.has(c)); if (meldType(cs)) doAct({t: 'meld', cs}); };
   $('#kgBDis').onclick = () => { const cs = myHand().filter(c => sel.has(c)); if (cs.length === 1) doAct({t: 'dis', c: cs[0]}); };
   $('#kgBTake').onclick = $('#kgDisW').onclick = $('#kgDisL').onclick = () => { if (myTurn() && G.phase === 'draw' && G.dis.length) doAct({t: 'take'}); };
   $('#kgSort').onclick = () => { S.kg.sortBy = S.kg.sortBy === 'suit' ? 'rank' : 'suit'; save(); render(); msg(S.kg.sortBy === 'suit' ? 'เรียงตามดอก' : 'เรียงตามเลข', 900); };
