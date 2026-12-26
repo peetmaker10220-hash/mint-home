@@ -2828,13 +2828,16 @@ const Bomb = (() => {
   // ================= ENGINE (เล่นคนเดียว หรือเจ้าของห้อง) =================
   const idx = (x, y) => y * GW + x, pillar = (x, y) => x % 2 === 1 && y % 2 === 1;
   const CORN = [[0, 0], [GW - 1, 0], [0, GH - 1], [GW - 1, GH - 1]];
+  const MAPS = [["สนามคลาสสิก", "..................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#..................", 0.62], ["ลานกลางเมือง", "..................#.#.#.#.#.#.#.#...................#.#.#ooooo#.#.#.......ooooo.......#.#..oo#oo..#.#.......ooooo.......#.#.#ooooo#.#.#...................#.#.#.#.#.#.#.#..................", 0.6], ["เขาวงกต", "..................###.###.###.###...................#.###.#.#.###.#..#.............#....#.###.###.#....#.............#..#.###.#.#.###.#...................###.###.###.###..................", 0.5], ["สี่ห้องลับ", "........#.........#.#.#..#..#.#.#.........o.........#.#.#..#..#.#.#.........#........####.##.o.##.####........#.........#.#.#..#..#.#.#.........o.........#.#.#..#..#.#.#.........#........", 0.55], ["วงแหวนหิน", "..................#.#.#.#.#.#.#.#....#####.#####....#.#.........#.#....#..#...#..#....#....oo.oo....#....#..#...#..#....#.#.........#.#....#####.#####....#.#.#.#.#.#.#.#..................", 0.55], ["ทุ่งกากบาท", "....................#.......#.......###.....###.......#...#...#..#........###....###...#....#......#...###.......#.......#...#...###.........###...#...........#.....###...............#...", 0.58], ["ป่าลังไม้", "..................#.....#...#...#.....................#.......#.......................#...#..o..#...#.......................#.......#.....................#...#...#.....#..................", 0.8], ["สะพานคู่", "..................#.#.#.#.#.#.#.#..................#####.#####.#####..................#.#.#.ooo.#.#.#..................#####.#####.#####..................#.#.#.#.#.#.#.#..................", 0.6]];
+  let lastMap = -1;
   function newGame(seats) {
     const grid = []; const safe = new Set();
     CORN.forEach(([x, y]) => { [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]].forEach(([a, b]) => safe.add(idx(x + a, y + b))); });
-    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) grid.push(pillar(x, y) ? '#' : (!safe.has(idx(x, y)) && Math.random() < .62 ? 'c' : '.'));
+    let mi; do mi = Math.floor(Math.random() * MAPS.length); while (mi === lastMap && MAPS.length > 1); lastMap = mi; const [mname, mt, den] = MAPS[mi];
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const t = mt[idx(x, y)]; grid.push(t === '#' ? '#' : t === 'o' || safe.has(idx(x, y)) ? '.' : Math.random() < den ? 'c' : '.'); }
     const corners = [0, 1, 2, 3].sort(() => Math.random() - .5);
     const P = seats.map((s, i) => { const [x, y] = CORN[corners[i]]; return {x, y, fx: x, fy: y, d: 2, nd: -1, mv: 0, ch: s.ch, name: s.name, bot: !!s.bot, peer: s.peer || null, alive: true, rng: 2, maxB: 1, spd: 3.4, sh: 0, inv: 0, lives: 1, coins: 0, kills: 0, bseq: 0, ai: {t: 0, path: null}}; });
-    return {id: Math.floor(Math.random() * 1e9), grid, P, B: [], E: [], deb: [], t: 150, over: false, res: null, gv: 0};
+    return {id: Math.floor(Math.random() * 1e9), mname, grid, P, B: [], E: [], deb: [], t: 150, over: false, res: null, gv: 0};
   }
   const blocked = (x, y, ign) => x < 0 || y < 0 || x >= GW || y >= GH || G.grid[idx(x, y)] === '#' || G.grid[idx(x, y)] === 'c' || G.B.some(b => b.x === x && b.y === y && b !== ign);
   function placeBomb(p) {
@@ -3049,7 +3052,7 @@ const Bomb = (() => {
     const seats = [{name: S.kg.name || 'คุณ', ch: S.bm.ch}].concat(others.map((c, i) => ({name: BOTN[i], ch: c, bot: true})));
     G = newGame(seats); go();
   }
-  function go() { pop.classList.remove('on'); G.started = false; let n = 3; const cd = () => { if (!G) return; if (n > 0) { tip(String(n)); snd('tink'); n--; setTimeout(cd, 700); } else { tip('เริ่ม! 💣'); G.started = true; } }; cd(); el.querySelector('#bmBtn img').src = A[CHR[(me() || {ch: S.bm.ch}).ch].bomb][0]; }
+  function go() { pop.classList.remove('on'); G.started = false; let n = 3; const cd = () => { if (!G) return; if (n > 0) { tip((n === 3 && G.mname ? '🗺️ ' + G.mname + ' • ' : '') + n); snd('tink'); n--; setTimeout(cd, 700); } else { tip('เริ่ม! 💣'); G.started = true; } }; cd(); el.querySelector('#bmBtn img').src = A[CHR[(me() || {ch: S.bm.ch}).ch].bomb][0]; }
   const getRoom = () => FBROOM.init().then(c => c ? {join: FBROOM.join} : ((window.claude && claude.use) ? claude.use('room').catch(() => null) : null));
   const msg = t => { const m = card.querySelector('#bmMsg'); if (m) m.textContent = t; };
   async function hostRoom() {
