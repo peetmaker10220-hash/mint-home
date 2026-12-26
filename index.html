@@ -2836,7 +2836,7 @@ const Bomb = (() => {
   // จัดมอนสเตอร์ตามเลเวล 1–10 (เลเวลสูง = เยอะขึ้น + ตัวเก่งหลายตัว)
   function monList(L, cells, np = 1) {
     const ty = Object.keys(MON).filter(t => MON[t].tier <= L), strong = ty.filter(t => MON[t].tier >= Math.max(2, L - 2)), out = [];
-    let n = Math.min(30, Math.max(3, Math.round((5 + Math.ceil(L * .9)) * Math.min(1.8, cells / 190) * (1 + .3 * (np - 1))))); const ns = Math.min(n, Math.round(Math.floor(L / 2.5) * (1 + .5 * (np - 1)) * Math.max(1, cells / 250)));
+    let n = Math.min(cells > 1000 ? 45 : 30, Math.max(3, Math.round((5 + Math.ceil(L * .9)) * Math.min(2.6, cells / 190) * (1 + .3 * (np - 1))))); const ns = Math.min(n, Math.round(Math.floor(L / 2.5) * (1 + .5 * (np - 1)) * Math.max(1, cells / 250)));
     for (let i = 0; i < ns; i++) out.push(strong[Math.floor(Math.random() * strong.length)]);
     while (out.length < n) { const w = ty.map(t => 1 + (MON[t].tier >= L - 3 ? 1 : 0)), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot, i = 0; while ((r -= w[i]) > 0) i++; out.push(ty[i]); }
     return out.sort(() => Math.random() - .5);
@@ -2907,35 +2907,46 @@ const Bomb = (() => {
     ['bm_bg_castle0', 'ปราสาทลอยฟ้า', RC, 0, 6], ['bm_bg_castle1', 'ปราสาทลอยฟ้า', RC, 1, 6], ['bm_bg_forest0', 'ป่าเวทมนตร์', RF, 0, 7], ['bm_bg_forest1', 'ป่าเวทมนตร์', RF, 1, 7], ['bm_bg_candy0', 'เมืองขนมหวาน', RK, 0, 8], ['bm_bg_candy1', 'เมืองขนมหวาน', RK, 1, 8]];
   let curL = -1, XL = 0, VIEW = R0, camX = 0, camY = 0, FLOOR = null;
   // xl = แมพใหญ่พิเศษ 25×15 (เลื่อนกล้องตามตัวเรา)
-  function applyL(bg, xl) { bg = bg || 0; xl = xl ? 1 : 0; const key = bg + xl * 100; if (key === curL) return; curL = key; const [, , r, sm] = BGL[bg]; XL = xl; VIEW = r; SZ = xl ? 0 : sm;
-    if (xl) { GW = 25; GH = 15; CX = r[2] / 17; CY = r[3] / 11; } else { GW = sm ? 11 : 17; GH = sm ? 7 : 11; CX = r[2] / GW; CY = r[3] / GH; }
+  function applyL(bg, xl) { bg = bg || 0; xl = xl || 0; const key = bg + xl * 100; if (key === curL) return; curL = key; const [, , r, sm] = BGL[bg]; XL = xl; VIEW = r; SZ = xl ? 0 : sm;
+    if (xl === 2) { GW = 49; GH = 29; CX = r[2] / 17; CY = r[3] / 11; } else if (xl) { GW = 25; GH = 15; CX = r[2] / 17; CY = r[3] / 11; } else { GW = sm ? 11 : 17; GH = sm ? 7 : 11; CX = r[2] / GW; CY = r[3] / GH; }
     X0 = r[0]; Y0 = r[1]; camX = camY = 0; FLOOR = null; CORN = [[0, 0], [GW - 1, 0], [0, GH - 1], [GW - 1, GH - 1]]; }
-  function buildFloor() { const img = im(BGL[G.bg][0]); if (!img.complete || !img.naturalWidth) return null; const r = VIEW, c = document.createElement('canvas'); c.width = Math.ceil(GW * CX); c.height = Math.ceil(GH * CY); const x = c.getContext('2d'), kx = img.naturalWidth / SW, ky = img.naturalHeight / SH;
+  // แมพโลก: แบ่งเป็น 3×3 โซน แต่ละโซนคนละฤดู/ธีม
+  const WZ = [2, 8, 10, 0, 4, 6, 1, 3, 8], WZN = ['ลานหิมะ', 'ป่าเวทมนตร์', 'เมืองขนมหวาน', 'ลานหินมอส', 'ถ้ำคริสตัล', 'ปราสาทลอยฟ้า', 'สวนโบราณ', 'ภูเขาไฟ', 'ป่าเวทมนตร์'];
+  const zoneOf = (x, y) => (y < GH / 3 ? 0 : y < GH * 2 / 3 ? 3 : 6) + (x < GW / 3 ? 0 : x < GW * 2 / 3 ? 1 : 2);
+  const themeAt = (x, y) => G && G.xl === 2 ? BGL[WZ[zoneOf(x, y)]][4] : BGL[(G && G.bg) || 0][4];
+  function buildFloor() { const W2 = G.xl === 2, zs = W2 ? WZ : [G.bg], imgs = zs.map(b => im(BGL[b][0])); if (imgs.some(i => !i.complete || !i.naturalWidth)) return null;
+    const c = document.createElement('canvas'); c.width = Math.ceil(GW * CX); c.height = Math.ceil(GH * CY); const x = c.getContext('2d');
     const pick = (i, n, m) => i === 0 ? 0 : i === n - 1 ? m - 1 : 1 + ((i - 1) % (m - 2));
-    for (let rr = 0; rr < GH; rr++) for (let cc = 0; cc < GW; cc++) { const sc = pick(cc, GW, 17), sr = pick(rr, GH, 11); x.drawImage(img, (r[0] + sc * CX) * kx, (r[1] + sr * CY) * ky, CX * kx, CY * ky, cc * CX, rr * CY, CX + .6, CY + .6); }
+    for (let rr = 0; rr < GH; rr++) for (let cc = 0; cc < GW; cc++) {
+      const b = W2 ? WZ[zoneOf(cc, rr)] : G.bg, img = im(BGL[b][0]), r = BGL[b][2], sCX = r[2] / 17, sCY = r[3] / 11, kx = img.naturalWidth / SW, ky = img.naturalHeight / SH; let sc, sr;
+      if (!W2) { sc = pick(cc, GW, 17); sr = pick(rr, GH, 11); }
+      else { let h = Math.imul(cc * 73856093 ^ rr * 19349663, 2654435761) >>> 0; for (let t = 0; t < 8; t++) { sc = 1 + h % 15; sr = 1 + (h >>> 8) % 9; if (!((b === 6 || b === 8) && sc >= 6 && sc <= 10 && sr >= 3 && sr <= 7)) break; h = Math.imul(h ^ 0x9e3779b9, 2246822519) >>> 0; } }
+      if (BGL[b][4] === 8 && (sc + sr) % 2 !== (cc + rr) % 2) sc = sc < 15 ? sc + 1 : sc - 1;
+      x.drawImage(img, (r[0] + sc * sCX) * kx, (r[1] + sr * sCY) * ky, sCX * kx, sCY * ky, cc * CX, rr * CY, CX + .6, CY + .6); }
     return c; }
+  function genWorld() { let s2 = ''; for (let y = 0; y < 29; y++) for (let x = 0; x < 49; x++) { let c = x % 2 === 1 && y % 2 === 1 ? '#' : '.'; const zx = x % 16, zy = y % 10; if (zx >= 6 && zx <= 10 && zy >= 3 && zy <= 6 && (x + y) % 3) c = 'o'; s2 += c; } return s2; }
   function genXL(v) { let s2 = ''; for (let y = 0; y < 15; y++) for (let x = 0; x < 25; x++) { let c = x % 2 === 1 && y % 2 === 1 ? '#' : '.';
       if (v === 1 && x >= 9 && x <= 15 && y >= 5 && y <= 9) c = x === 12 && y === 7 ? '#' : 'o';
-      if (v === 2 && ((x === 12 && y % 4 !== 3) || (y === 7 && x % 6 !== 3))) c = '#';
+      if (v === 2 && ((x === 12 && y % 4 !== 2) || (y === 7 && x % 6 !== 3))) c = '#';
       s2 += c; } return s2; }
   const XMAPS = [['สนามยักษ์', genXL(0), .6], ['ลานใหญ่กลางเมือง', genXL(1), .58], ['สี่อาณาจักร', genXL(2), .55]];
-  const SMAPS = [['ลานกว้าง', '............#.#.#.#.#.............#.#.#.#.#.............#.#.#.#.#............', .6], ['ลานกว้าง • กลางลาน', '............#.#...#.#......#......#..#o#..#......#......#.#...#.#............', .6], ['ลานกว้าง • สองสะพาน', '............#.##.##.#.............#.#.#.#.#.............#.##.##.#............', .58]];
+  const SMAPS = [['ลานกว้าง', '............#.#.#.#.#.............#.#.#.#.#.............#.#.#.#.#............', .6], ['ลานกว้าง • กลางลาน', '............#.#...#.#......#......#.......#......#......#.#...#.#............', .6], ['ลานกว้าง • สองสะพาน', '............#.##.##.#.............#.#.#.#.#.............#.##.##.#............', .58]];
   const MAPS = [["สนามคลาสสิก", "..................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#..................", 0.62], ["ลานกลางเมือง", "..................#.#.#.#.#.#.#.#...................#.#.#ooooo#.#.#.......ooooo.......#.#..oo#oo..#.#.......ooooo.......#.#.#ooooo#.#.#...................#.#.#.#.#.#.#.#..................", 0.6], ["เขาวงกต", "..................###.###.###.###...................#.###.#.#.###.#..#.............#....#.###.###.#....#.............#..#.###.#.#.###.#...................###.###.###.###..................", 0.5], ["สี่ห้องลับ", "........#.........#.#.#..#..#.#.#.........o.........#.#.#..#..#.#.#.........#........####.##.o.##.####........#.........#.#.#..#..#.#.#.........o.........#.#.#..#..#.#.#.........#........", 0.55], ["วงแหวนหิน", "..................#.#.#.#.#.#.#.#....#####.#####....#.#.........#.#....#..#...#..#....#....oo.oo....#....#..#...#..#....#.#.........#.#....#####.#####....#.#.#.#.#.#.#.#..................", 0.55], ["ทุ่งกากบาท", "....................#.......#.......###.....###.......#...#...#..#........###....###...#....#......#...###.......#.......#...#...###.........###...#...........#.....###...............#...", 0.58], ["ป่าลังไม้", "..................#.....#...#...#.....................#.......#.......................#...#..o..#...#.......................#.......#.....................#...#...#.....#..................", 0.8], ["สะพานคู่", "..................#.#.#.#.#.#.#.#..................#####.#####.#####..................#.#.#.ooo.#.#.#..................#####.#####.#####..................#.#.#.#.#.#.#.#..................", 0.6], ["ดอกไม้กลางลาน", "..................#.#.#..#..#.#.#........###........#..#..o#o..#..#....###.....###....#..#.o#.#o.#..#....###.....###....#..#..o#o..#..#........###........#.#.#..#..#.#.#..................", 0.58], ["หัวใจหิน", "..................#.#.........#.#.....##.#.#.##.......#..#...#..#....#.#.........#.#....#..o...o..#....#..#.......#..#......#.....#......#....#...#....#........#.#........................", 0.55], ["ซิกแซก", "..................##..##..##..##.....##..##..##..#....................##..##..##..##..#..##..##..##.....................##..##..##..##.....##..##..##..#...................................", 0.6], ["ห้องกระจก", "..................#.###.#.#.###.#..#...#.....#...#..###.#.#o#.#.###........#.#........#.#.o.....o.#.#........#.#........###.#.#o#.#.###..#...#.....#...#..#.###.#.#.###.#..................", 0.62]];
   const CRT = [['bm_crate', 'bm_cr3', 'bm_cr5', 'bm_cr7', 'bm_cr11'], ['bm_cr3', 'bm_cr4', 'bm_cr7', 'bm_cr8', 'bm_crate'], ['bm_cr1', 'bm_cr2'], ['bm_cr9', 'bm_cr12', 'bm_cr11'], ['bm_cr10', 'bm_cr6', 'bm_cr5', 'bm_cr12'], ['bm_crate', 'bm_cr3', 'bm_cr5', 'bm_cr7', 'bm_cr11', 'bm_cr4'], ['bm_cx10', 'bm_cx11', 'bm_cx12', 'bm_cx13', 'bm_cx14'], ['bm_cx5', 'bm_cx6', 'bm_cx7', 'bm_cx8', 'bm_cx9'], ['bm_cx0', 'bm_cx1', 'bm_cx2', 'bm_cx3', 'bm_cx4']];
-  const crK = (x, y) => { const L = CRT[BGL[(G && G.bg) || 0][4]], h = Math.imul((x * 73856093) ^ (y * 19349663) ^ ((G && G.id) || 0), 2654435761) >>> 0; return L[h % L.length]; };
+  const crK = (x, y) => { const L = CRT[themeAt(x, y)], h = Math.imul((x * 73856093) ^ (y * 19349663) ^ ((G && G.id) || 0), 2654435761) >>> 0; return L[h % L.length]; };
   const STT = [['bm_st0', 'bm_st0', 'bm_st1', 'bm_st2', 'bm_st9'], ['bm_st2', 'bm_st8', 'bm_st0', 'bm_st8'], ['bm_st3', 'bm_st4', 'bm_st3'], ['bm_st5', 'bm_st1', 'bm_st5'], ['bm_st6', 'bm_st7', 'bm_st4', 'bm_st9'], ['bm_st0', 'bm_st1', 'bm_st2', 'bm_st9', 'bm_st8'], ['bm_st0', 'bm_st9', 'bm_st0', 'bm_st1'], ['bm_st9', 'bm_st2', 'bm_st8', 'bm_st6'], ['bm_st0', 'bm_st8', 'bm_st7']];
-  const stK = (x, y) => { const L = STT[BGL[(G && G.bg) || 0][4]], h = Math.imul((x * 19349663) ^ (y * 83492791) ^ ((G && G.id) || 0), 2246822519) >>> 0; return L[h % L.length]; };
+  const stK = (x, y) => { const L = STT[themeAt(x, y)], h = Math.imul((x * 19349663) ^ (y * 83492791) ^ ((G && G.id) || 0), 2246822519) >>> 0; return L[h % L.length]; };
   let lastMap = -1, lastBg = -1; const BGS = ['bm_bg', 'bm_bg1', 'bm_bg2', 'bm_bg3', 'bm_bg4', 'bm_bgS'], BGN = ['ลานหินมอส', 'สวนโบราณ', 'ลานหิมะ', 'ภูเขาไฟ', 'ถ้ำคริสตัล', 'ลานกว้าง'];
   function setBg(i) { const e = el.querySelector('img.bg'), k2 = (BGL[i] || BGL[0])[0]; if (e.dataset.k === k2) return; e.dataset.k = k2; e.src = A[k2][0]; el.querySelector('img.blr').src = A[k2][0]; el.classList.toggle('snow', i === 2); }
   function newGame(seats, mon, o = {}) {
-    const xl = o.map === 'xl', small = !xl && o.map !== 'l' && Math.random() < (mon ? (mon <= 6 ? .3 : 0) : .3), cand = BGL.map((b, i) => i).filter(i => !!BGL[i][3] === small && (i !== lastBg || small)); const bg = cand[Math.floor(Math.random() * cand.length)]; lastBg = bg; applyL(bg, xl);
+    const xl = o.map === 'world' ? 2 : o.map === 'xl' ? 1 : 0, small = !xl && o.map !== 'l' && Math.random() < (mon ? (mon <= 6 ? .3 : 0) : .3), cand = BGL.map((b, i) => i).filter(i => !!BGL[i][3] === small && (i !== lastBg || small)); const bg = xl === 2 ? 0 : cand[Math.floor(Math.random() * cand.length)]; if (xl !== 2) lastBg = bg; applyL(bg, xl);
     const grid = []; const safe = new Set();
     CORN.forEach(([x, y]) => { [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]].forEach(([a, b]) => safe.add(idx(x + a, y + b))); });
-    let mi, mname0, mt, den; if (xl) { [mname0, mt, den] = XMAPS[Math.floor(Math.random() * XMAPS.length)]; } else if (small) { [mname0, mt, den] = SMAPS[Math.floor(Math.random() * SMAPS.length)]; mname0 = mname0.replace('ลานกว้าง • ', '').replace('ลานกว้าง', 'แมพเล็ก'); } else { do mi = Math.floor(Math.random() * MAPS.length); while (mi === lastMap && MAPS.length > 1); lastMap = mi; [mname0, mt, den] = MAPS[mi]; } const mname = (mon ? `👾 ล่ามอนสเตอร์ เลเวล ${mon} • ` + BGL[bg][1] : BGL[bg][1] + ' • ' + mname0) + (xl ? ' • แมพใหญ่พิเศษ' : '');
+    let mi, mname0, mt, den; if (xl === 2) { [mname0, mt, den] = ['แมพโลก', genWorld(), .55]; } else if (xl) { [mname0, mt, den] = XMAPS[Math.floor(Math.random() * XMAPS.length)]; } else if (small) { [mname0, mt, den] = SMAPS[Math.floor(Math.random() * SMAPS.length)]; mname0 = mname0.replace('ลานกว้าง • ', '').replace('ลานกว้าง', 'แมพเล็ก'); } else { do mi = Math.floor(Math.random() * MAPS.length); while (mi === lastMap && MAPS.length > 1); lastMap = mi; [mname0, mt, den] = MAPS[mi]; } const mname = xl === 2 ? (mon ? `👾 ล่ามอนสเตอร์ เลเวล ${mon} • ` : '') + '🌍 แมพโลก (หลายฤดู)' : (mon ? `👾 ล่ามอนสเตอร์ เลเวล ${mon} • ` + BGL[bg][1] : BGL[bg][1] + ' • ' + mname0) + (xl ? ' • แมพใหญ่พิเศษ' : '');
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const t = mt[idx(x, y)]; grid.push(t === '#' ? '#' : t === 'o' || safe.has(idx(x, y)) ? '.' : Math.random() < den * (mon ? .7 : 1) ? 'c' : '.'); }
     const corners = [0, 1, 2, 3].sort(() => Math.random() - .5);
     const P = seats.map((s, i) => { const [x, y] = CORN[corners[i]]; return {x, y, fx: x, fy: y, d: 2, nd: -1, mv: 0, ch: s.ch, name: s.name, bot: !!s.bot, peer: s.peer || null, alive: true, rng: 2, maxB: 1, spd: 3.4, sh: 0, inv: 0, lives: 1, coins: 0, kills: 0, bseq: 0, ai: {t: 0, path: null}, sk: s.bot ? (s.sk || 3) : 0}; }); P.forEach(p => { if (p.bot) p.spd = SK[p.sk].spd; });
-    const g0 = {id: Math.floor(Math.random() * 1e9), mname, bg, sz: SZ, xl: xl ? 1 : 0, grid, P, B: [], E: [], deb: [], t: mon ? 180 : 150, over: false, res: null, gv: 0, mon: !!mon, lv: mon || 0, M: [], kills: 0};
+    const g0 = {id: Math.floor(Math.random() * 1e9), mname, bg, sz: SZ, xl, grid, P, B: [], E: [], deb: [], t: mon ? 180 : 150, over: false, res: null, gv: 0, mon: !!mon, lv: mon || 0, M: [], kills: 0};
     if (mon) { const list = monList(mon, GW * GH, P.length), far = SZ ? 4 : 7, fr = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (grid[idx(x, y)] === '.' && P.every(p => Math.abs(x - p.x) + Math.abs(y - p.y) >= far)) fr.push([x, y]); fr.sort(() => Math.random() - .5);
       list.slice(0, fr.length).forEach((t, i) => { const [x, y] = fr[i]; g0.M.push({t, x, y, fx: x, fy: y, tx: x, ty: y, d: -1, face: -1, alive: true, dieT: 0, hp: MON[t].hp, mhp: MON[t].hp, inv: 0, hitT: 0, tp: 4 + Math.random() * 3, ph: Math.random() * 6}); }); }
     return g0;
@@ -3013,10 +3024,11 @@ const Bomb = (() => {
     if (!al.length || !left || G.t <= 0) { G.over = true; G.res = {mon: 1, clear: !left && al.length > 0, al: G.P.map(q => q.alive ? 1 : 0), by: G.P.map(q => q.hitBy || '')}; setTimeout(showEnd, 1000); }
   }
   // แผนที่ย่อมุมขวาบน (แมพใหญ่พิเศษ)
-  function drawMini() { const s2 = 7, w = GW * s2, h = GH * s2, x0 = VIEW[0] + VIEW[2] - w - 10, y0 = VIEW[1] + 8; g.save(); g.globalAlpha = .78; g.fillStyle = 'rgba(30,20,10,.65)'; g.fillRect(x0 - 3, y0 - 3, w + 6, h + 6);
+  function drawMini() { const s2 = Math.min(7, 224 / GW), w = GW * s2, h = GH * s2, x0 = SW - w - 14, y0 = 96; g.save(); g.globalAlpha = .78; g.fillStyle = 'rgba(30,20,10,.65)'; g.fillRect(x0 - 3, y0 - 3, w + 6, h + 6);
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const c = G.grid[idx(x, y)]; if (c === '#') { g.fillStyle = '#777'; g.fillRect(x0 + x * s2, y0 + y * s2, s2, s2); } else if (c === 'c') { g.fillStyle = '#b07a3a'; g.fillRect(x0 + x * s2, y0 + y * s2, s2, s2); } }
-    if (G.M) for (const m of G.M) if (m.alive) { g.fillStyle = '#ff4040'; g.fillRect(x0 + m.fx * s2 + 1, y0 + m.fy * s2 + 1, s2 - 2, s2 - 2); }
-    G.P.forEach(p => { if (!p.alive) return; g.fillStyle = p === me() ? '#fff36a' : CHR[p.ch].col; g.beginPath(); g.arc(x0 + (p.fx + .5) * s2, y0 + (p.fy + .5) * s2, 4, 0, 7); g.fill(); });
+    if (G.M) for (const m of G.M) if (m.alive) { g.fillStyle = '#ff4040'; g.fillRect(x0 + m.fx * s2 + .5, y0 + m.fy * s2 + .5, Math.max(2, s2 - 1), Math.max(2, s2 - 1)); }
+    G.P.forEach(p => { if (!p.alive) return; g.fillStyle = p === me() ? '#fff36a' : CHR[p.ch].col; g.beginPath(); g.arc(x0 + (p.fx + .5) * s2, y0 + (p.fy + .5) * s2, p === me() ? 5 : 4, 0, 7); g.fill(); if (p === me()) { g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke(); } });
+    if (G.xl === 2) { const mm = me(); if (mm) { g.globalAlpha = 1; g.font = '800 20px sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.7)'; g.fillStyle = '#fff'; const zt = '📍 ' + WZN[zoneOf(Math.round(mm.fx), Math.round(mm.fy))]; g.strokeText(zt, x0 + w / 2, y0 + h + 24); g.fillText(zt, x0 + w / 2, y0 + h + 24); } }
     g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(x0 + camX / CX * s2, y0 + camY / CY * s2, VIEW[2] / CX * s2, VIEW[3] / CY * s2); g.restore(); }
   function drawM(m, now) {
     const D = MON[m.t], i2 = im(D.img); if (!i2.complete) return; let f, q = 0;
@@ -3328,7 +3340,7 @@ const Bomb = (() => {
       + row('จำนวนผู้เล่น', [2, 3, 4].map(n => bt('n', n, n + ' คน')).join(''))
       + row('บอท', bt('bot', 1, '🤖 มีบอทช่วย') + bt('bot', 0, '🙅 ไม่มีบอท'))
       + (o.bot ? row('บอทเก่ง', [1, 2, 3, 4, 5].map(l => bt('blv', l, l + ' ' + SK[l].nm)).join('')) : '')
-      + row('แมพ', bt('map', 'auto', '🎲 สุ่ม') + bt('map', 'l', 'ใหญ่') + bt('map', 'xl', '🗺️ ใหญ่พิเศษ'))
+      + row('แมพ', bt('map', 'auto', '🎲 สุ่ม') + bt('map', 'l', 'ใหญ่') + bt('map', 'xl', '🗺️ ใหญ่พิเศษ') + bt('map', 'world', '🌍 แมพโลก'))
       + (o.md === 'coop' ? row('โดนระเบิด', bt('bd', 0, '😇 ไม่ตาย') + bt('bd', 1, '💣 ตายเฉพาะระเบิดตัวเอง') + bt('bd', 2, '💥 ตายทุกลูก (รวมของเพื่อน)')) + row('ความยาก', bt('lv', 0, '🎲') + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(l => bt('lv', l, l)).join('')) : '') + `</div>`;
   }
   function hostStart() {
