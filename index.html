@@ -2834,9 +2834,9 @@ const Bomb = (() => {
     W: {img: 'bm_n_wraith', spd: 1.8, hp: 2, pts: 55, tier: 9, fly: 1, tele: 1, chase: 1, nm: 'จอมเวทผี', ds: 'วาร์ปได้ บินข้ามลัง'},
     D: {img: 'bm_n_dragon', spd: 2.4, hp: 4, pts: 80, tier: 10, brk: 1, chase: 1, sz: 1.35, nm: 'มังกรน้อย', ds: 'บอส! ทน 4 ครั้ง'}};
   // จัดมอนสเตอร์ตามเลเวล 1–10 (เลเวลสูง = เยอะขึ้น + ตัวเก่งหลายตัว)
-  function monList(L, cells) {
+  function monList(L, cells, np = 1) {
     const ty = Object.keys(MON).filter(t => MON[t].tier <= L), strong = ty.filter(t => MON[t].tier >= Math.max(2, L - 2)), out = [];
-    let n = Math.max(3, Math.round((5 + Math.ceil(L * .9)) * Math.min(1, cells / 150))); const ns = Math.min(n, Math.floor(L / 2.5));
+    let n = Math.min(30, Math.max(3, Math.round((5 + Math.ceil(L * .9)) * Math.min(1.8, cells / 190) * (1 + .3 * (np - 1))))); const ns = Math.min(n, Math.round(Math.floor(L / 2.5) * (1 + .5 * (np - 1)) * Math.max(1, cells / 250)));
     for (let i = 0; i < ns; i++) out.push(strong[Math.floor(Math.random() * strong.length)]);
     while (out.length < n) { const w = ty.map(t => 1 + (MON[t].tier >= L - 3 ? 1 : 0)), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot, i = 0; while ((r -= w[i]) > 0) i++; out.push(ty[i]); }
     return out.sort(() => Math.random() - .5);
@@ -2905,8 +2905,20 @@ const Bomb = (() => {
   const R0 = [310, 144, 1287, 608], RC = [310.84, 169.8, 1231.13, 580.12], RF = [302.33, 152.82, 1261.97, 608.88], RK = [308.17, 160.31, 1283.29, 602.89];
   const BGL = [['bm_bg', 'ลานหินมอส', R0, 0, 0], ['bm_bg1', 'สวนโบราณ', R0, 0, 1], ['bm_bg2', 'ลานหิมะ', R0, 0, 2], ['bm_bg3', 'ภูเขาไฟ', R0, 0, 3], ['bm_bg4', 'ถ้ำคริสตัล', R0, 0, 4], ['bm_bgS', 'ลานกว้าง', R0, 1, 5],
     ['bm_bg_castle0', 'ปราสาทลอยฟ้า', RC, 0, 6], ['bm_bg_castle1', 'ปราสาทลอยฟ้า', RC, 1, 6], ['bm_bg_forest0', 'ป่าเวทมนตร์', RF, 0, 7], ['bm_bg_forest1', 'ป่าเวทมนตร์', RF, 1, 7], ['bm_bg_candy0', 'เมืองขนมหวาน', RK, 0, 8], ['bm_bg_candy1', 'เมืองขนมหวาน', RK, 1, 8]];
-  let curL = -1;
-  function applyL(bg) { bg = bg || 0; if (bg === curL) return; curL = bg; const [, , r, sm] = BGL[bg]; SZ = sm; GW = sm ? 11 : 17; GH = sm ? 7 : 11; X0 = r[0]; Y0 = r[1]; CX = r[2] / GW; CY = r[3] / GH; CORN = [[0, 0], [GW - 1, 0], [0, GH - 1], [GW - 1, GH - 1]]; }
+  let curL = -1, XL = 0, VIEW = R0, camX = 0, camY = 0, FLOOR = null;
+  // xl = แมพใหญ่พิเศษ 25×15 (เลื่อนกล้องตามตัวเรา)
+  function applyL(bg, xl) { bg = bg || 0; xl = xl ? 1 : 0; const key = bg + xl * 100; if (key === curL) return; curL = key; const [, , r, sm] = BGL[bg]; XL = xl; VIEW = r; SZ = xl ? 0 : sm;
+    if (xl) { GW = 25; GH = 15; CX = r[2] / 17; CY = r[3] / 11; } else { GW = sm ? 11 : 17; GH = sm ? 7 : 11; CX = r[2] / GW; CY = r[3] / GH; }
+    X0 = r[0]; Y0 = r[1]; camX = camY = 0; FLOOR = null; CORN = [[0, 0], [GW - 1, 0], [0, GH - 1], [GW - 1, GH - 1]]; }
+  function buildFloor() { const img = im(BGL[G.bg][0]); if (!img.complete || !img.naturalWidth) return null; const r = VIEW, c = document.createElement('canvas'); c.width = Math.ceil(GW * CX); c.height = Math.ceil(GH * CY); const x = c.getContext('2d'), kx = img.naturalWidth / SW, ky = img.naturalHeight / SH;
+    const pick = (i, n, m) => i === 0 ? 0 : i === n - 1 ? m - 1 : 1 + ((i - 1) % (m - 2));
+    for (let rr = 0; rr < GH; rr++) for (let cc = 0; cc < GW; cc++) { const sc = pick(cc, GW, 17), sr = pick(rr, GH, 11); x.drawImage(img, (r[0] + sc * CX) * kx, (r[1] + sr * CY) * ky, CX * kx, CY * ky, cc * CX, rr * CY, CX + .6, CY + .6); }
+    return c; }
+  function genXL(v) { let s2 = ''; for (let y = 0; y < 15; y++) for (let x = 0; x < 25; x++) { let c = x % 2 === 1 && y % 2 === 1 ? '#' : '.';
+      if (v === 1 && x >= 9 && x <= 15 && y >= 5 && y <= 9) c = x === 12 && y === 7 ? '#' : 'o';
+      if (v === 2 && ((x === 12 && y % 4 !== 3) || (y === 7 && x % 6 !== 3))) c = '#';
+      s2 += c; } return s2; }
+  const XMAPS = [['สนามยักษ์', genXL(0), .6], ['ลานใหญ่กลางเมือง', genXL(1), .58], ['สี่อาณาจักร', genXL(2), .55]];
   const SMAPS = [['ลานกว้าง', '............#.#.#.#.#.............#.#.#.#.#.............#.#.#.#.#............', .6], ['ลานกว้าง • กลางลาน', '............#.#...#.#......#......#..#o#..#......#......#.#...#.#............', .6], ['ลานกว้าง • สองสะพาน', '............#.##.##.#.............#.#.#.#.#.............#.##.##.#............', .58]];
   const MAPS = [["สนามคลาสสิก", "..................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#...................#.#.#.#.#.#.#.#..................", 0.62], ["ลานกลางเมือง", "..................#.#.#.#.#.#.#.#...................#.#.#ooooo#.#.#.......ooooo.......#.#..oo#oo..#.#.......ooooo.......#.#.#ooooo#.#.#...................#.#.#.#.#.#.#.#..................", 0.6], ["เขาวงกต", "..................###.###.###.###...................#.###.#.#.###.#..#.............#....#.###.###.#....#.............#..#.###.#.#.###.#...................###.###.###.###..................", 0.5], ["สี่ห้องลับ", "........#.........#.#.#..#..#.#.#.........o.........#.#.#..#..#.#.#.........#........####.##.o.##.####........#.........#.#.#..#..#.#.#.........o.........#.#.#..#..#.#.#.........#........", 0.55], ["วงแหวนหิน", "..................#.#.#.#.#.#.#.#....#####.#####....#.#.........#.#....#..#...#..#....#....oo.oo....#....#..#...#..#....#.#.........#.#....#####.#####....#.#.#.#.#.#.#.#..................", 0.55], ["ทุ่งกากบาท", "....................#.......#.......###.....###.......#...#...#..#........###....###...#....#......#...###.......#.......#...#...###.........###...#...........#.....###...............#...", 0.58], ["ป่าลังไม้", "..................#.....#...#...#.....................#.......#.......................#...#..o..#...#.......................#.......#.....................#...#...#.....#..................", 0.8], ["สะพานคู่", "..................#.#.#.#.#.#.#.#..................#####.#####.#####..................#.#.#.ooo.#.#.#..................#####.#####.#####..................#.#.#.#.#.#.#.#..................", 0.6], ["ดอกไม้กลางลาน", "..................#.#.#..#..#.#.#........###........#..#..o#o..#..#....###.....###....#..#.o#.#o.#..#....###.....###....#..#..o#o..#..#........###........#.#.#..#..#.#.#..................", 0.58], ["หัวใจหิน", "..................#.#.........#.#.....##.#.#.##.......#..#...#..#....#.#.........#.#....#..o...o..#....#..#.......#..#......#.....#......#....#...#....#........#.#........................", 0.55], ["ซิกแซก", "..................##..##..##..##.....##..##..##..#....................##..##..##..##..#..##..##..##.....................##..##..##..##.....##..##..##..#...................................", 0.6], ["ห้องกระจก", "..................#.###.#.#.###.#..#...#.....#...#..###.#.#o#.#.###........#.#........#.#.o.....o.#.#........#.#........###.#.#o#.#.###..#...#.....#...#..#.###.#.#.###.#..................", 0.62]];
   const CRT = [['bm_crate', 'bm_cr3', 'bm_cr5', 'bm_cr7', 'bm_cr11'], ['bm_cr3', 'bm_cr4', 'bm_cr7', 'bm_cr8', 'bm_crate'], ['bm_cr1', 'bm_cr2'], ['bm_cr9', 'bm_cr12', 'bm_cr11'], ['bm_cr10', 'bm_cr6', 'bm_cr5', 'bm_cr12'], ['bm_crate', 'bm_cr3', 'bm_cr5', 'bm_cr7', 'bm_cr11', 'bm_cr4'], ['bm_cx10', 'bm_cx11', 'bm_cx12', 'bm_cx13', 'bm_cx14'], ['bm_cx5', 'bm_cx6', 'bm_cx7', 'bm_cx8', 'bm_cx9'], ['bm_cx0', 'bm_cx1', 'bm_cx2', 'bm_cx3', 'bm_cx4']];
@@ -2915,16 +2927,16 @@ const Bomb = (() => {
   const stK = (x, y) => { const L = STT[BGL[(G && G.bg) || 0][4]], h = Math.imul((x * 19349663) ^ (y * 83492791) ^ ((G && G.id) || 0), 2246822519) >>> 0; return L[h % L.length]; };
   let lastMap = -1, lastBg = -1; const BGS = ['bm_bg', 'bm_bg1', 'bm_bg2', 'bm_bg3', 'bm_bg4', 'bm_bgS'], BGN = ['ลานหินมอส', 'สวนโบราณ', 'ลานหิมะ', 'ภูเขาไฟ', 'ถ้ำคริสตัล', 'ลานกว้าง'];
   function setBg(i) { const e = el.querySelector('img.bg'), k2 = (BGL[i] || BGL[0])[0]; if (e.dataset.k === k2) return; e.dataset.k = k2; e.src = A[k2][0]; el.querySelector('img.blr').src = A[k2][0]; el.classList.toggle('snow', i === 2); }
-  function newGame(seats, mon) {
-    const small = Math.random() < (mon ? (mon <= 6 ? .3 : 0) : .3), cand = BGL.map((b, i) => i).filter(i => !!BGL[i][3] === small && (i !== lastBg || small)); const bg = cand[Math.floor(Math.random() * cand.length)]; lastBg = bg; applyL(bg);
+  function newGame(seats, mon, o = {}) {
+    const xl = o.map === 'xl', small = !xl && o.map !== 'l' && Math.random() < (mon ? (mon <= 6 ? .3 : 0) : .3), cand = BGL.map((b, i) => i).filter(i => !!BGL[i][3] === small && (i !== lastBg || small)); const bg = cand[Math.floor(Math.random() * cand.length)]; lastBg = bg; applyL(bg, xl);
     const grid = []; const safe = new Set();
     CORN.forEach(([x, y]) => { [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]].forEach(([a, b]) => safe.add(idx(x + a, y + b))); });
-    let mi, mname0, mt, den; if (small) { [mname0, mt, den] = SMAPS[Math.floor(Math.random() * SMAPS.length)]; mname0 = mname0.replace('ลานกว้าง • ', '').replace('ลานกว้าง', 'แมพเล็ก'); } else { do mi = Math.floor(Math.random() * MAPS.length); while (mi === lastMap && MAPS.length > 1); lastMap = mi; [mname0, mt, den] = MAPS[mi]; } const mname = mon ? `👾 ล่ามอนสเตอร์ เลเวล ${mon} • ` + BGL[bg][1] : BGL[bg][1] + ' • ' + mname0;
+    let mi, mname0, mt, den; if (xl) { [mname0, mt, den] = XMAPS[Math.floor(Math.random() * XMAPS.length)]; } else if (small) { [mname0, mt, den] = SMAPS[Math.floor(Math.random() * SMAPS.length)]; mname0 = mname0.replace('ลานกว้าง • ', '').replace('ลานกว้าง', 'แมพเล็ก'); } else { do mi = Math.floor(Math.random() * MAPS.length); while (mi === lastMap && MAPS.length > 1); lastMap = mi; [mname0, mt, den] = MAPS[mi]; } const mname = (mon ? `👾 ล่ามอนสเตอร์ เลเวล ${mon} • ` + BGL[bg][1] : BGL[bg][1] + ' • ' + mname0) + (xl ? ' • แมพใหญ่พิเศษ' : '');
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const t = mt[idx(x, y)]; grid.push(t === '#' ? '#' : t === 'o' || safe.has(idx(x, y)) ? '.' : Math.random() < den * (mon ? .7 : 1) ? 'c' : '.'); }
     const corners = [0, 1, 2, 3].sort(() => Math.random() - .5);
-    const P = seats.map((s, i) => { const [x, y] = CORN[corners[i]]; return {x, y, fx: x, fy: y, d: 2, nd: -1, mv: 0, ch: s.ch, name: s.name, bot: !!s.bot, peer: s.peer || null, alive: true, rng: 2, maxB: 1, spd: 3.4, sh: 0, inv: 0, lives: 1, coins: 0, kills: 0, bseq: 0, ai: {t: 0, path: null}}; });
-    const g0 = {id: Math.floor(Math.random() * 1e9), mname, bg, sz: SZ, grid, P, B: [], E: [], deb: [], t: mon ? 180 : 150, over: false, res: null, gv: 0, mon: !!mon, lv: mon || 0, M: [], kills: 0};
-    if (mon) { const p = P[0], list = monList(mon, GW * GH), far = SZ ? 4 : 7, fr = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (grid[idx(x, y)] === '.' && Math.abs(x - p.x) + Math.abs(y - p.y) >= far) fr.push([x, y]); fr.sort(() => Math.random() - .5);
+    const P = seats.map((s, i) => { const [x, y] = CORN[corners[i]]; return {x, y, fx: x, fy: y, d: 2, nd: -1, mv: 0, ch: s.ch, name: s.name, bot: !!s.bot, peer: s.peer || null, alive: true, rng: 2, maxB: 1, spd: 3.4, sh: 0, inv: 0, lives: 1, coins: 0, kills: 0, bseq: 0, ai: {t: 0, path: null}, sk: s.bot ? (s.sk || 3) : 0}; }); P.forEach(p => { if (p.bot) p.spd = SK[p.sk].spd; });
+    const g0 = {id: Math.floor(Math.random() * 1e9), mname, bg, sz: SZ, xl: xl ? 1 : 0, grid, P, B: [], E: [], deb: [], t: mon ? 180 : 150, over: false, res: null, gv: 0, mon: !!mon, lv: mon || 0, M: [], kills: 0};
+    if (mon) { const list = monList(mon, GW * GH, P.length), far = SZ ? 4 : 7, fr = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (grid[idx(x, y)] === '.' && P.every(p => Math.abs(x - p.x) + Math.abs(y - p.y) >= far)) fr.push([x, y]); fr.sort(() => Math.random() - .5);
       list.slice(0, fr.length).forEach((t, i) => { const [x, y] = fr[i]; g0.M.push({t, x, y, fx: x, fy: y, tx: x, ty: y, d: -1, face: -1, alive: true, dieT: 0, hp: MON[t].hp, mhp: MON[t].hp, inv: 0, hitT: 0, tp: 4 + Math.random() * 3, ph: Math.random() * 6}); }); }
     return g0;
   }
@@ -2960,11 +2972,12 @@ const Bomb = (() => {
     while (q.length) { const [x, y] = q.shift(); if (x === tx && y === ty) { let c = idx(x, y), f = c; while (prev.get(c) !== -1) { f = c; c = prev.get(c); } const fx = f % GW, fy = Math.floor(f / GW); return [0, 1, 2, 3].find(d => m.x + DXm[d] === fx && m.y + DYm[d] === fy); }
       for (let d = 0; d < 4; d++) { const nx = x + DXm[d], ny = y + DYm[d], ni = idx(nx, ny); if (prev.has(ni) || !cOk(m, nx, ny) || (MON[m.t].brk && G.grid[ni] === 'c' && Math.random() < .3)) continue; prev.set(ni, idx(x, y)); q.push([nx, ny]); if (prev.size > 260) return -1; } }
     return -1; }
+  const nearP = m => { let b = null, bd = 1e9; for (const p of G.P) if (p.alive) { const d2 = Math.abs(p.fx - m.fx) + Math.abs(p.fy - m.fy); if (d2 < bd) { bd = d2; b = p; } } return b; };
   function mChoose(m) {
     const D = MON[m.t]; m.chg = false; if (!D.spd) { m.tx = m.x; m.ty = m.y; m.wait = 1e9; return; }
     const ok = [0, 1, 2, 3].filter(d => mFree(m, m.x + DXm[d], m.y + DYm[d]));
     if (!ok.length) { m.tx = m.x; m.ty = m.y; m.wait = .3; return; }
-    let d = -1; const p = me();
+    let d = -1; const p = nearP(m);
     if (p && p.alive && D.charge) { const s2 = mSee(m, p); if (s2 >= 0 && ok.includes(s2)) { d = s2; m.chg = true; } }
     if (d < 0 && p && p.alive && D.chase && Math.random() < .7) { const s2 = mPath(m, p); if (s2 >= 0 && ok.includes(s2)) d = s2; }
     if (d < 0 && m.t === 's' && Math.random() < .12) { m.wait = .4 + Math.random() * .5; m.tx = m.x; m.ty = m.y; return; }
@@ -2975,7 +2988,7 @@ const Bomb = (() => {
   }
   function mStep(m, dt) {
     const D = MON[m.t];
-    if (D.tele && (m.tp -= dt) <= 0) { m.tp = 5 + Math.random() * 3; const p = me(), fr = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (G.grid[idx(x, y)] === '.' && p && Math.abs(x - p.fx) + Math.abs(y - p.fy) >= 3 && mFree(m, x, y)) fr.push([x, y]);
+    if (D.tele && (m.tp -= dt) <= 0) { m.tp = 5 + Math.random() * 3; const p = nearP(m), fr = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (G.grid[idx(x, y)] === '.' && p && Math.abs(x - p.fx) + Math.abs(y - p.fy) >= 3 && mFree(m, x, y)) fr.push([x, y]);
       if (fr.length) { const [x, y] = fr[Math.floor(Math.random() * fr.length)]; puff(m.fx, m.fy, '#b48cff'); m.x = m.tx = x; m.y = m.ty = y; m.fx = x; m.fy = y; m.wait = .35; puff(x, y, '#b48cff'); return; } }
     if (m.smash) { m.smash.t -= dt; if (m.smash.t > 0) return; const {x, y} = m.smash; m.smash = null; if (G.grid[idx(x, y)] === 'c') { G.grid[idx(x, y)] = Math.random() < .12 ? 'm' : '.'; G.deb.push({x, y, t: 0}); G.gv++; snd('boom'); } m.tx = x; m.ty = y; }
     if (m.wait > 0) { m.wait -= dt; if (m.wait > 0) return; mChoose(m); }
@@ -2987,17 +3000,24 @@ const Bomb = (() => {
   }
   function puff(fx, fy, col) { for (let i = 0; i < 12; i++) { const a = Math.random() * 7, v = 60 + Math.random() * 120; PT.push({x: cxp(fx), y: cyp(fy), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0, d: .45 + Math.random() * .3, s: 4 + Math.random() * 5, c: col, g: 120}); } }
   function simMon(dt) {
-    const p = me();
+    const p = me(), wasA = p && p.alive;
     for (const m of G.M) { if (!m.alive) { m.dieT += dt; continue; } m.inv = Math.max(0, m.inv - dt); m.hitT = Math.max(0, m.hitT - dt); mStep(m, dt);
-      if (p && p.alive && Math.abs(m.fx - p.fx) < .62 && Math.abs(m.fy - p.fy) < .62) { p.hitBy = 'mon'; hurt(p, null); }
+      for (const q of G.P) if (q.alive && Math.abs(m.fx - q.fx) < .62 && Math.abs(m.fy - q.fy) < .62) { q.hitBy = 'mon'; hurt(q, null); }
       if (m.inv > 0) continue;
       for (const e of G.E) if (e.t < e.d * .8 && e.cells.some(([x, y]) => Math.abs(m.fx - x) < .6 && Math.abs(m.fy - y) < .6)) {
         m.hp--; if (m.hp > 0) { m.inv = .8; m.hitT = .3; snd('pop'); puff(m.fx, m.fy, '#ffffff'); break; }
-        m.alive = false; m.dieT = 0; G.kills++; const pts = MON[m.t].pts; if (p) p.coins += pts; flyTo(cxp(m.fx), cyp(m.fy) - 20, 0, pts); snd('splat');
+        m.alive = false; m.dieT = 0; G.kills++; const pts = MON[m.t].pts, kl = e.owner && G.P.includes(e.owner) ? e.owner : p; if (kl) kl.coins += pts; m.k = G.P.indexOf(kl); if (kl === p) flyTo(cxp(m.fx), cyp(m.fy) - 20, 0, pts); snd('splat');
         for (let i = 0; i < 14; i++) { const a = Math.random() * 7, v = 80 + Math.random() * 160; PT.push({x: cxp(m.fx), y: cyp(m.fy), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, d: .5 + Math.random() * .3, s: 4 + Math.random() * 5, c: m.t === 's' ? '#8fd8ff' : '#ffd36a', g: 300}); } break; } }
     const left = G.M.filter(m => m.alive).length;
-    if (!p.alive || !left || G.t <= 0) { G.over = true; G.res = {mon: 1, dead: !p.alive, by: p.hitBy, clear: !left && p.alive}; setTimeout(showEnd, 1000); }
+    const al = G.P.filter(q => q.alive); if (wasA && !p.alive && al.length) tip('💀 คุณตายแล้ว • รอเพื่อนเล่นต่อ');
+    if (!al.length || !left || G.t <= 0) { G.over = true; G.res = {mon: 1, clear: !left && al.length > 0, al: G.P.map(q => q.alive ? 1 : 0), by: G.P.map(q => q.hitBy || '')}; setTimeout(showEnd, 1000); }
   }
+  // แผนที่ย่อมุมขวาบน (แมพใหญ่พิเศษ)
+  function drawMini() { const s2 = 7, w = GW * s2, h = GH * s2, x0 = VIEW[0] + VIEW[2] - w - 10, y0 = VIEW[1] + 8; g.save(); g.globalAlpha = .78; g.fillStyle = 'rgba(30,20,10,.65)'; g.fillRect(x0 - 3, y0 - 3, w + 6, h + 6);
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const c = G.grid[idx(x, y)]; if (c === '#') { g.fillStyle = '#777'; g.fillRect(x0 + x * s2, y0 + y * s2, s2, s2); } else if (c === 'c') { g.fillStyle = '#b07a3a'; g.fillRect(x0 + x * s2, y0 + y * s2, s2, s2); } }
+    if (G.M) for (const m of G.M) if (m.alive) { g.fillStyle = '#ff4040'; g.fillRect(x0 + m.fx * s2 + 1, y0 + m.fy * s2 + 1, s2 - 2, s2 - 2); }
+    G.P.forEach(p => { if (!p.alive) return; g.fillStyle = p === me() ? '#fff36a' : CHR[p.ch].col; g.beginPath(); g.arc(x0 + (p.fx + .5) * s2, y0 + (p.fy + .5) * s2, 4, 0, 7); g.fill(); });
+    g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(x0 + camX / CX * s2, y0 + camY / CY * s2, VIEW[2] / CX * s2, VIEW[3] / CY * s2); g.restore(); }
   function drawM(m, now) {
     const D = MON[m.t], i2 = im(D.img); if (!i2.complete) return; let f, q = 0;
     if (D.old) { if (m.alive) f = Math.floor((now + m.ph * 300) / 160) % 4; else { if (m.dieT > 1.4) return; f = m.dieT < .35 ? 4 + (m.dieT < .17 ? 0 : 1) : 6 + Math.min(2, Math.floor((m.dieT - .35) / .25)); } }
@@ -3041,7 +3061,7 @@ const Bomb = (() => {
     const x = Math.round(p.fx), y = Math.round(p.fy), i = idx(x, y), c = G.grid[i];
     if (!'rbshlme'.includes(c) || c === '.') return; G.grid[i] = '.'; G.gv++; snd('coin');
     if (c === 'r') p.rng = Math.min(6, p.rng + 1); if (c === 'b') p.maxB = Math.min(6, p.maxB + 1); if (c === 's') p.spd = Math.min(6, p.spd + .5);
-    if (c === 'h') p.sh = 1; if (c === 'l') p.lives = Math.min(3, p.lives + 1); if (c === 'm') p.coins += 15; if (c === 'e') p.en = (p.en || 0) + 1; if (G.mon && (c === 'm' || c === 'e')) flyTo(cxp(x), cyp(y) - 10, c === 'e' ? 1 : 0, c === 'e' ? 1 : 15);
+    if (c === 'h') p.sh = 1; if (c === 'l') p.lives = Math.min(3, p.lives + 1); if (c === 'm') p.coins += 15; if (c === 'e') p.en = (p.en || 0) + 1; if (G.mon && p === me() && (c === 'm' || c === 'e')) flyTo(cxp(x), cyp(y) - 10, c === 'e' ? 1 : 0, c === 'e' ? 1 : 15);
     if (p === me()) tip({r: '🔥 ระยะระเบิด +1', b: '💣 วางระเบิดได้เพิ่ม +1', s: '👟 วิ่งเร็วขึ้น', h: '🛡️ ได้โล่กันระเบิด 1 ครั้ง', l: '❤️ ชีวิต +1', m: '🪙 +15 เหรียญ', e: '⚡ พลังงาน +1'}[c]);
   }
   // ---------- บอท ----------
@@ -3049,6 +3069,7 @@ const Bomb = (() => {
     const d = new Array(GW * GH).fill(99);
     for (const b of G.B) for (const [x, y] of blastCells(b)) d[idx(x, y)] = Math.min(d[idx(x, y)], b.t);
     for (const e of G.E) if (e.t < e.d) for (const [x, y] of e.cells) d[idx(x, y)] = 0;
+    if (G.mon && G.M) for (const m of G.M) if (m.alive) for (const [x, y] of [[Math.round(m.fx), Math.round(m.fy)], [m.tx, m.ty], [m.x + 1, m.y], [m.x - 1, m.y], [m.x, m.y + 1], [m.x, m.y - 1]]) if (x >= 0 && y >= 0 && x < GW && y < GH) d[idx(x, y)] = Math.min(d[idx(x, y)], .15);
     return d;
   }
   function bfs(sx, sy, goal, dz, maxD = 40, strict = false) {
@@ -3059,23 +3080,26 @@ const Bomb = (() => {
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, ni = idx(nx, ny); if (prev.has(ni) || blocked(nx, ny, null) || (dd < 3 && occ.has(ni) && !goal(nx, ny, dd + 1))) continue; if (dz && (strict ? dz[ni] < 99 : dz[ni] < (dd + 1) * .32 + .25)) continue; prev.set(ni, idx(x, y)); q.push([nx, ny, dd + 1]); } }
     return null;
   }
+  // ความเก่งบอท 1–5 (1 = อ่อนมาก เด็กเล่นก็ชนะได้)
+  const SK = [null, {rt: [.9, .6], dg: .3, bm: .15, foe: 0, item: 0, wd: .5, spd: 2.5, nm: 'อ่อนมาก'}, {rt: [.55, .35], dg: .6, bm: .4, foe: .2, item: .35, wd: .25, spd: 2.9, nm: 'อ่อน'}, {rt: [.3, .2], dg: .88, bm: .75, foe: .5, item: .75, wd: .1, spd: 3.3, nm: 'ปานกลาง'}, {rt: [.2, .15], dg: 1, bm: 1, foe: .7, item: 1, wd: .03, spd: 3.4, nm: 'เก่ง'}, {rt: [.12, .08], dg: 1, bm: 1, foe: .95, item: 1, wd: 0, spd: 3.7, nm: 'เก่งมาก'}];
   function botThink(p, dt) {
     const ai = p.ai; ai.t -= dt; const x = Math.round(p.fx), y = Math.round(p.fy), atC = Math.abs(p.fx - x) < .08 && Math.abs(p.fy - y) < .08;
     if (!atC && ai.path && ai.path.length) return follow(p);
     if (ai.t > 0 && ai.path && ai.path.length) return follow(p);
-    ai.t = .18 + Math.random() * .15; const dz = danger(), here = dz[idx(x, y)];
-    if (here < 99) { ai.path = bfs(x, y, (a, b) => dz[idx(a, b)] >= 99, dz, 12) || bfs(x, y, (a, b) => dz[idx(a, b)] >= 99, null, 12); return follow(p); }
+    const k = SK[p.sk || 3]; ai.t = k.rt[0] + Math.random() * k.rt[1]; const dz = danger(), here = dz[idx(x, y)];
+    if (Math.random() < k.wd && here >= 99) { const o = [0, 1, 2, 3].filter(d => !blocked(x + [0, 1, 0, -1][d], y + [-1, 0, 1, 0][d], null)); if (o.length) { const d = o[Math.floor(Math.random() * o.length)]; ai.path = [idx(x + [0, 1, 0, -1][d], y + [-1, 0, 1, 0][d])]; return follow(p); } }
+    if (here < 99 && Math.random() < k.dg) { ai.path = bfs(x, y, (a, b) => dz[idx(a, b)] >= 99, dz, 12) || bfs(x, y, (a, b) => dz[idx(a, b)] >= 99, null, 12); return follow(p); }
     // วางระเบิดถ้าข้างๆมีลังหรือศัตรูอยู่ในแนว แล้วมีทางหนี
     const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => G.grid[idx(x + dx, y + dy)] === 'c' && x + dx >= 0 && x + dx < GW && y + dy >= 0 && y + dy < GH);
-    const foe = G.P.some(q => q !== p && q.alive && ((Math.round(q.fy) === y && Math.abs(Math.round(q.fx) - x) <= p.rng) || (Math.round(q.fx) === x && Math.abs(Math.round(q.fy) - y) <= p.rng)));
-    if ((near || (foe && Math.random() < .7)) && G.B.filter(b => b.o === p).length < p.maxB) {
+    const tg = G.mon ? (G.M || []).filter(m => m.alive).map(m => ({fx: m.fx, fy: m.fy})) : G.P.filter(q => q !== p && q.alive), foe = tg.some(q => (Math.round(q.fy) === y && Math.abs(Math.round(q.fx) - x) <= p.rng) || (Math.round(q.fx) === x && Math.abs(Math.round(q.fy) - y) <= p.rng));
+    if (((near && Math.random() < k.bm) || (foe && Math.random() < k.foe)) && G.B.filter(b => b.o === p).length < p.maxB) {
       const fake = {x, y, r: p.rng, t: 2.6}; const dz2 = dz.slice(); for (const [a, b] of blastCells(fake)) dz2[idx(a, b)] = Math.min(dz2[idx(a, b)], 2.6);
       const esc = bfs(x, y, (a, b) => dz2[idx(a, b)] >= 99, dz2, 8); if (esc && esc.length <= 6) { placeBomb(p); ai.path = esc; return follow(p); }
     }
     // หาไอเทม > ลัง > ศัตรู
-    let path = bfs(x, y, (a, b) => 'rbshlme'.includes(G.grid[idx(a, b)]) && G.grid[idx(a, b)] !== '.', dz, 10, true);
+    let path = Math.random() < k.item ? bfs(x, y, (a, b) => 'rbshlme'.includes(G.grid[idx(a, b)]) && G.grid[idx(a, b)] !== '.', dz, 10, true) : null;
     if (!path) path = bfs(x, y, (a, b) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const nx = a + dx, ny = b + dy; return nx >= 0 && ny >= 0 && nx < GW && ny < GH && G.grid[idx(nx, ny)] === 'c'; }), dz, 30, true);
-    if (!path) path = bfs(x, y, (a, b) => G.P.some(q => q !== p && q.alive && Math.abs(Math.round(q.fx) - a) + Math.abs(Math.round(q.fy) - b) <= 1), dz, 40, true);
+    if (!path) path = G.mon ? bfs(x, y, (a, b) => tg.some(q => { const qx = Math.round(q.fx), qy = Math.round(q.fy), dd = Math.abs(qx - a) + Math.abs(qy - b); return dd >= 2 && dd <= p.rng && (qx === a || qy === b); }), dz, 40, true) : bfs(x, y, (a, b) => G.P.some(q => q !== p && q.alive && Math.abs(Math.round(q.fx) - a) + Math.abs(Math.round(q.fy) - b) <= 1), dz, 40, true);
     ai.path = path ? path.slice(0, 4) : null; if (!ai.path || !ai.path.length) { p.nd = -1; ai.t = .3; } else follow(p);
   }
   // บอทติดกัน (ชนตัวละครอื่น) → เลี่ยงไปทางอื่นสักพัก แล้วค่อยคิดใหม่
@@ -3098,7 +3122,7 @@ const Bomb = (() => {
     for (const p of G.P) { if (!p.alive) { p.dieT = (p.dieT || 0) + dt; continue; } p.inv = Math.max(0, p.inv - dt); if (p.bot) botThink(p, dt); stepMove(p, dt); if (p.bot) { if (p.nd >= 0 && !p.mv) { p.ai.stk = (p.ai.stk || 0) + dt; if (p.ai.stk > .3) { p.ai.stk = 0; unstick(p); } } else p.ai.stk = 0; } pick(p);
       for (const b of G.B) if (b.pass.has(p) && (Math.abs(p.fx - b.x) > .75 || Math.abs(p.fy - b.y) > .75)) b.pass.delete(p); }
     for (const b of G.B.slice()) { b.t -= dt; if (b.t <= 0) explode(b); }
-    for (const e of G.E) { e.t += dt; if (e.t < e.d * .8) for (const p of G.P) if (p.alive && e.cells.some(([x, y]) => Math.abs(p.fx - x) < .55 && Math.abs(p.fy - y) < .55)) { p.hitBy = 'bomb'; hurt(p, e.owner); } }
+    for (const e of G.E) { e.t += dt; if (e.t < e.d * .8) for (const p of G.P) if (p.alive && e.cells.some(([x, y]) => Math.abs(p.fx - x) < .55 && Math.abs(p.fy - y) < .55) && (!G.mon || (G.bd ?? 1) === 2 || ((G.bd ?? 1) === 1 && (!e.owner || e.owner === p)))) { p.hitBy = 'bomb'; hurt(p, e.owner); } }
     if (G.mon) simMon(dt);
     G.E = G.E.filter(e => e.t < e.d); for (const d of G.deb) d.t += dt; G.deb = G.deb.filter(d => d.t < .8);
     if (G.mon) return;
@@ -3107,15 +3131,19 @@ const Bomb = (() => {
   }
   const me = () => G && G.P[mySeat];
   // ---------- ส่งสถานะผ่านเครือข่าย ----------
-  function pack() { return {id: G.id, bg: G.bg, sz: G.sz, gr: G.grid.join(''), t: Math.round(G.t * 10) / 10, P: G.P.map(p => [Math.round(p.fx * 100) / 100, Math.round(p.fy * 100) / 100, p.d, p.mv, p.alive ? 1 : 0, p.ch, p.name, p.rng, p.maxB, p.sh, p.lives, p.inv > 0 ? 1 : 0, p.coins, p.peer || '']), B: G.B.map(b => [b.x, b.y, Math.round(b.t * 10) / 10, b.ch]), E: G.E.map(e => [e.x, e.y, e.r, e.ch, e.cells, Math.round(e.t * 100) / 100, e.uid || (e.uid = Math.random().toString(36).slice(2, 7))]), D: G.deb.map(d => [d.x, d.y, d.t]), over: G.over, res: G.res}; }
+  function pack() { return {id: G.id, bg: G.bg, sz: G.sz, xl: G.xl || 0, mon: G.mon ? 1 : 0, lv: G.lv || 0, K: G.kills || 0, M: G.mon ? G.M.map(m => [m.t, Math.round(m.fx * 100) / 100, Math.round(m.fy * 100) / 100, m.alive ? 1 : 0, m.hp, m.mhp, m.face, m.hitT > 0 ? 1 : 0, m.inv > 0 ? 1 : 0, m.smash ? 1 : 0, m.k === undefined ? -1 : m.k]) : 0, gr: G.grid.join(''), t: Math.round(G.t * 10) / 10, P: G.P.map(p => [Math.round(p.fx * 100) / 100, Math.round(p.fy * 100) / 100, p.d, p.mv, p.alive ? 1 : 0, p.ch, p.name, p.rng, p.maxB, p.sh, p.lives, p.inv > 0 ? 1 : 0, p.coins, p.peer || '', p.en || 0]), B: G.B.map(b => [b.x, b.y, Math.round(b.t * 10) / 10, b.ch]), E: G.E.map(e => [e.x, e.y, e.r, e.ch, e.cells, Math.round(e.t * 100) / 100, e.uid || (e.uid = Math.random().toString(36).slice(2, 7))]), D: G.deb.map(d => [d.x, d.y, d.t]), over: G.over, res: G.res}; }
   function unpack(s) {
     if (!G || G.id !== s.id) G = {id: s.id, P: [], B: [], E: [], deb: [], over: false, net: true};
-    G.grid = s.gr.split(''); G.bg = s.bg || 0; G.sz = s.sz || 0; applyL(G.bg); G.t = s.t; G.over = s.over; G.res = s.res;
-    G.P = s.P.map((a, i) => { const o = G.P[i] || {fx: a[0], fy: a[1]}; return Object.assign(o, {tx: a[0], ty: a[1], d: a[2], mv: a[3], alive: !!a[4], ch: a[5], name: a[6], rng: a[7], maxB: a[8], sh: a[9], lives: a[10], inv: a[11] ? 1 : 0, coins: a[12], peer: a[13]}); });
+    G.grid = s.gr.split(''); G.bg = s.bg || 0; G.sz = s.sz || 0; G.xl = s.xl || 0; G.mon = !!s.mon; G.lv = s.lv || 0; G.kills = s.K || 0; applyL(G.bg, G.xl); G.t = s.t; G.over = s.over; G.res = s.res;
+    G.P = s.P.map((a, i) => { const o = G.P[i] || {fx: a[0], fy: a[1]}; return Object.assign(o, {tx: a[0], ty: a[1], d: a[2], mv: a[3], alive: !!a[4], ch: a[5], name: a[6], rng: a[7], maxB: a[8], sh: a[9], lives: a[10], inv: a[11] ? 1 : 0, coins: a[12], peer: a[13], en: a[14] || 0}); });
     G.B = s.B.map(b => ({x: b[0], y: b[1], t: b[2], ch: b[3]}));
     const old = new Map((G.E || []).map(e => [e.uid, e])); G.E = (s.E || []).map(e => old.get(e[6]) || {x: e[0], y: e[1], r: e[2], ch: e[3], cells: e[4], t: e[5], d: .7, uid: e[6]});
     G.deb = (s.D || []).map(d => ({x: d[0], y: d[1], t: d[2]}));
     mySeat = Math.max(0, G.P.findIndex(p => p.peer === myPeer));
+    if (s.M) { let kp = 0; G.M = s.M.map((a, i) => { const o = (G.M && G.M[i]) || {fx: a[1], fy: a[2], ph: Math.random() * 6, dieT: 0, alive: true}; const was = o.alive;
+        Object.assign(o, {t: a[0], tx: a[1], ty: a[2], alive: !!a[3], hp: a[4], mhp: a[5], face: a[6], hitT: a[7] ? .2 : 0, inv: a[8] ? .5 : 0, smash: a[9] ? {} : null, k: a[10]});
+        if (was && !o.alive) { o.dieT = 0; snd('splat'); if (o.k === mySeat) { kp += MON[o.t].pts; flyTo(cxp(o.fx), cyp(o.fy) - 20, 0, MON[o.t].pts); } } return o; });
+      const mm = G.P[mySeat]; if (mm) { if (G._c !== undefined) { const dc = mm.coins - G._c - kp, de = (mm.en || 0) - G._e; if (dc > 0) flyTo(cxp(mm.fx), cyp(mm.fy) - 30, 0, dc); if (de > 0) flyTo(cxp(mm.fx), cyp(mm.fy) - 30, 1, de); } G._c = mm.coins; G._e = mm.en || 0; } }
     if (G.over && !G.shown) { G.shown = 1; setTimeout(showEnd, 900); }
   }
   let sendT = 0, inp = {d: -1, bs: 0};
@@ -3123,7 +3151,12 @@ const Bomb = (() => {
   // ---------- วาด ----------
   const cxp = x => X0 + (x + .5) * CX, cyp = y => Y0 + (y + .5) * CY;
   function draw(dt, now) {
-    g.clearRect(0, 0, SW, SH); if (!G || !G.grid) return; applyL(G.bg || 0); setBg(G.bg || 0);
+    g.clearRect(0, 0, SW, SH); if (!G || !G.grid) return; applyL(G.bg || 0, G.xl); setBg(G.bg || 0);
+    if (XL) { if (!FLOOR) { FLOOR = buildFloor(); G._snap = 1; } const mm = me(), f = mm && mm.alive ? mm : (G.P.find(q => q.alive) || mm), wW = GW * CX, wH = GH * CY;
+      let tx = f ? (f.fx + .5) * CX - VIEW[2] / 2 : 0, ty = f ? (f.fy + .5) * CY - VIEW[3] / 2 : 0; tx = Math.max(0, Math.min(wW - VIEW[2], tx)); ty = Math.max(0, Math.min(wH - VIEW[3], ty));
+      const k2 = G._snap ? 1 : Math.min(1, dt * 7), nx = camX + (tx - camX) * k2, ny = camY + (ty - camY) * k2, ddx = nx - camX, ddy = ny - camY; G._snap = 0; camX = nx; camY = ny; X0 = VIEW[0] - camX; Y0 = VIEW[1] - camY;
+      for (const p of PT) { p.x -= ddx; p.y -= ddy; } for (const t of FT) { t.x -= ddx; t.y -= ddy; }
+      g.save(); g.beginPath(); g.rect(VIEW[0], VIEW[1] - 34, VIEW[2], VIEW[3] + 34); g.clip(); if (FLOOR) g.drawImage(FLOOR, camX, camY, VIEW[2], VIEW[3], VIEW[0], VIEW[1], VIEW[2], VIEW[3]); }
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
       const c = G.grid[idx(x, y)], px = X0 + x * CX, py = Y0 + y * CY;
       if (c === '.' || c === '#' || c === 'c') { if (c === '.') continue; }
@@ -3156,6 +3189,7 @@ const Bomb = (() => {
     g.save(); for (const p of PT) { p.t += dt; p.vx *= .97; p.vy = p.vy * .97 + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const q = p.t / p.d; g.globalAlpha = Math.max(0, 1 - q);
       if (p.w) { g.save(); g.translate(p.x, p.y); g.rotate(p.r += p.vr * dt); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); } else { g.globalCompositeOperation = 'lighter'; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.s * (1 - q * .5), 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; } }
     PT = PT.filter(p => p.t < p.d); g.restore();
+    if (XL) { g.restore(); drawMini(); }
     drawFly(dt);
     // HUD เวลา + ผู้เล่น
     g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 6; const tm = Math.max(0, Math.ceil(G.t)), ts = `⏱ ${Math.floor(tm / 60)}:${String(tm % 60).padStart(2, '0')}`; g.strokeText(ts, 815, 52); g.fillText(ts, 815, 52); if (G.mon) { const ms = `Lv.${G.lv}  👾 ${G.M.filter(m => m.alive).length}/${G.M.length}`; g.strokeText(ms, 610, 52); g.fillText(ms, 610, 52); }
@@ -3177,8 +3211,9 @@ const Bomb = (() => {
     if (!el.classList.contains('on')) return; raf = requestAnimationFrame(loop);
     const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
     if (G && G.run !== false) {
-      if (mode !== 'client') { const m = me(); if (m && G.started) m.nd = inp.d; if (G.started) sim(dt); if (mode === 'host' && nroom && (sendT -= dt) <= 0) { sendT = .1; nroom.presence({bh: {code, name: S.kg.name || 'ผู้เล่น', ch: S.bm.ch}, bs: pack()}); } }
-      else if (G.P) { for (const p of G.P) { if (p.tx === undefined) continue; const kx = Math.min(1, dt * 14); if (Math.hypot(p.tx - p.fx, p.ty - p.fy) > 2) { p.fx = p.tx; p.fy = p.ty; } else { p.fx += (p.tx - p.fx) * kx; p.fy += (p.ty - p.fy) * kx; } if (!p.alive) p.dieT = (p.dieT || 0) + dt; } for (const e of G.E) e.t += dt; for (const b of G.B) b.t -= dt; }
+      if (mode !== 'client') { const m = me(); if (m && G.started) m.nd = inp.d; if (G.started) sim(dt); if (mode === 'host' && nroom && (sendT -= dt) <= 0) { sendT = .1; nroom.presence({bh: bhP(), bs: pack()}); } }
+      else if (G.P) { for (const p of G.P) { if (p.tx === undefined) continue; const kx = Math.min(1, dt * 14); if (Math.hypot(p.tx - p.fx, p.ty - p.fy) > 2) { p.fx = p.tx; p.fy = p.ty; } else { p.fx += (p.tx - p.fx) * kx; p.fy += (p.ty - p.fy) * kx; } if (!p.alive) p.dieT = (p.dieT || 0) + dt; } for (const e of G.E) e.t += dt; for (const b of G.B) b.t -= dt;
+        if (G.M) for (const m of G.M) { if (m.tx === undefined) continue; const kx = Math.min(1, dt * 12); if (Math.hypot(m.tx - m.fx, m.ty - m.fy) > 2) { m.fx = m.tx; m.fy = m.ty; } else { m.fx += (m.tx - m.fx) * kx; m.fy += (m.ty - m.fy) * kx; } if (m.tx > m.fx + .02) m.face = 1; else if (m.tx < m.fx - .02) m.face = -1; if (!m.alive) m.dieT += dt; } }
     }
     draw(dt, now); if (Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) hud();
   }
@@ -3217,9 +3252,10 @@ const Bomb = (() => {
     G = null; leaveRoom();
     show(`<h3>💣 มินิเกมวางระเบิด</h3><p>เลือกตัวละคร (สีระเบิดตามตัวละคร)</p>${chPick()}
       <p style="font-size:24px">เดินด้วยปุ่มลูกศรซ้ายล่าง • กดปุ่มระเบิดขวาล่าง (หรือแตะสนาม) เพื่อวางระเบิด<br>ระเบิดลังหาไอเทม เป็นคนสุดท้ายที่รอดชนะ!</p>
+      <p style="margin:4px 0;font-size:24px">ความเก่งของบอท</p><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${[1, 2, 3, 4, 5].map(l => `<button data-bl="${l}" class="${(S.bm.blv || 2) === l ? '' : 'g'}" style="margin:0;padding:6px 14px;font-size:22px">${'⭐'.repeat(l)}<br><small style="font-size:18px">${SK[l].nm}</small></button>`).join('')}</div>
       <button id="bmSolo">🤖 เล่นกับบอท</button><button class="b" id="bmHost">🏠 สร้างห้องออนไลน์</button><br>
       <input id="bmCode" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง"><button class="b" id="bmJoin">🔑 เข้าห้อง</button><br><button class="g" id="bmQ">กลับ</button><p id="bmMsg" style="color:#c0392b;font-size:24px"></p>`);
-    wireCh(); card.querySelector('#bmSolo').onclick = startSolo; card.querySelector('#bmHost').onclick = hostRoom; card.querySelector('#bmJoin').onclick = () => joinRoom(card.querySelector('#bmCode').value.trim()); card.querySelector('#bmQ').onclick = close;
+    wireCh(); card.querySelectorAll('[data-bl]').forEach(b => b.onclick = () => { S.bm.blv = +b.dataset.bl; save(); menu(); }); card.querySelector('#bmSolo').onclick = startSolo; card.querySelector('#bmHost').onclick = hostRoom; card.querySelector('#bmJoin').onclick = () => joinRoom(card.querySelector('#bmCode').value.trim()); card.querySelector('#bmQ').onclick = close;
   }
   let monSrc = 'admin', monL = 1, monPick = 0;
   function startMon() { FLY = []; FT = []; mode = 'solo'; mySeat = 0; const L = monSrc === 'admin' ? (monPick || Math.ceil(Math.random() * 10)) : monL; G = newGame([{name: S.kg.name || 'คุณ', ch: S.bm.ch}], L); go(); }
@@ -3236,7 +3272,7 @@ const Bomb = (() => {
   function askMon(yes) { monSrc = 'token'; from = 'match'; el.classList.add('on'); fit(); hud(); G = null; monIntro(true, yes); cancelAnimationFrame(raf); lastT = 0; raf = requestAnimationFrame(loop); }
   function startSolo() {
     mode = 'solo'; mySeat = 0; const others = [0, 1, 2, 3].filter(c => c !== S.bm.ch).sort(() => Math.random() - .5);
-    const seats = [{name: S.kg.name || 'คุณ', ch: S.bm.ch}].concat(others.map((c, i) => ({name: BOTN[i], ch: c, bot: true})));
+    const seats = [{name: S.kg.name || 'คุณ', ch: S.bm.ch}].concat(others.map((c, i) => ({name: BOTN[i], ch: c, bot: true, sk: S.bm.blv || 2})));
     G = newGame(seats); go();
   }
   function go() { pop.classList.remove('on'); G.started = false; let n = 3; const cd = () => { if (!G) return; if (n > 0) { tip((n === 3 && G.mname ? '🗺️ ' + G.mname + ' • ' : '') + n); snd('tink'); n--; setTimeout(cd, 700); } else { tip('เริ่ม! 💣'); G.started = true; } }; cd(); el.querySelector('#bmBtn img').src = A[CHR[(me() || {ch: S.bm.ch}).ch].bomb][0]; }
@@ -3246,7 +3282,7 @@ const Bomb = (() => {
     msg('กำลังเชื่อมต่อ...'); room = await getRoom(); if (!room) return msg('เชื่อมต่อออนไลน์ไม่ได้ ลองใหม่อีกครั้งนะคะ');
     code = String(1000 + Math.floor(Math.random() * 9000)); mode = 'host';
     try { nroom = await room.join('bomb-' + code); } catch (e) { return msg('เชื่อมต่อออนไลน์ไม่ได้'); }
-    nroom.presence({bh: {code, name: S.kg.name || 'ผู้เล่น', ch: S.bm.ch}}); unsub = nroom.onPeers(onPeers); lobby();
+    nroom.presence({bh: bhP()}); unsub = nroom.onPeers(onPeers); lobby();
   }
   async function joinRoom(c) {
     if (!/^\d{4}$/.test(c)) return msg('ใส่รหัสห้อง 4 หลักนะคะ'); msg('กำลังเข้าห้อง...');
@@ -3256,11 +3292,13 @@ const Bomb = (() => {
     sendInput(); unsub = nroom.onPeers(onPeers); lobby();
   }
   let peers = [];
+  let ROPT = {md: 'pvp', n: 4, bot: 1, map: 'auto', lv: 0, blv: 2, bd: 1};
+  const bhP = () => ({code, name: S.kg.name || 'ผู้เล่น', ch: S.bm.ch, o: ROPT});
   function seatList() {
     const hp = peers.find(p => p.presence.bh); const list = [];
     if (mode === 'host') list.push({peer: myPeer, name: S.kg.name || 'ผู้เล่น', ch: S.bm.ch, host: 1});
     else if (hp) list.push({peer: hp.peer, name: hp.presence.bh.name, ch: hp.presence.bh.ch, host: 1});
-    peers.filter(p => p.presence.bj && !p.presence.bh).slice(0, 3).forEach(p => list.push({peer: p.peer, name: p.presence.bj.name, ch: p.presence.bj.ch}));
+    const ho = mode === 'host' ? ROPT : ((hp && hp.presence.bh.o) || ROPT); peers.filter(p => p.presence.bj && !p.presence.bh).slice(0, Math.max(0, ho.n - 1)).forEach(p => list.push({peer: p.peer, name: p.presence.bj.name, ch: p.presence.bj.ch}));
     return list;
   }
   function onPeers(ev) {
@@ -3273,26 +3311,41 @@ const Bomb = (() => {
   function lobby() {
     const ls = seatList();
     show(`<div id="bmLobby"><h3>🏠 ห้องวางระเบิด</h3><p>รหัสห้อง <b style="font-size:56px;color:#d27a00;letter-spacing:6px">${code}</b></p><p style="font-size:22px">ส่งรหัสให้เพื่อน → เปิดเกม → มินิเกมวางระเบิด → ใส่รหัส → เข้าห้อง</p>
-      <div class="seats">${[0, 1, 2, 3].map(i => ls[i] ? `<div><canvas width="60" height="72" data-c="${ls[i].ch}"></canvas>${ls[i].host ? '👑 ' : ''}${ls[i].name}</div>` : `<div style="opacity:.55">🤖 ว่าง (บอทจะมาแทน)</div>`).join('')}</div>
+      ${roomOpt()}
+      <div class="seats">${[...Array(oNow().n).keys()].map(i => ls[i] ? `<div><canvas width="60" height="72" data-c="${ls[i].ch}"></canvas>${ls[i].host ? '👑 ' : ''}${ls[i].name}</div>` : `<div style="opacity:.55">${oNow().bot ? '🤖 ว่าง (บอทจะมาแทน)' : '⌛ รอเพื่อน...'}</div>`).join('')}</div>
       <p>ตัวละครของคุณ</p>${chPick()}${mode === 'host' ? '<button id="bmGo">▶ เริ่มเกม</button>' : '<p>รอเจ้าของห้องกดเริ่ม...</p>'}<button class="g" id="bmLv">ออกจากห้อง</button><p id="bmMsg" style="color:#c0392b;font-size:24px"></p></div>`);
     card.querySelectorAll('.seats canvas').forEach(c => face(c, +c.dataset.c));
-    wireCh(() => { if (mode === 'host') nroom.presence({bh: {code, name: S.kg.name || 'ผู้เล่น', ch: S.bm.ch}}); else sendInput(); });
+    wireCh(() => { if (mode === 'host') nroom.presence({bh: bhP()}); else sendInput(); });
     card.querySelector('#bmLv').onclick = menu; const gb = card.querySelector('#bmGo'); if (gb) gb.onclick = hostStart;
+    card.querySelectorAll('[data-ro]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.ro.split(':'); ROPT[k] = isNaN(+v) ? v : +v; nroom && nroom.presence({bh: bhP()}); lobby(); });
+  }
+  const oNow = () => { if (mode === 'host') return ROPT; const hp = peers.find(p => p.presence.bh); return (hp && hp.presence.bh.o) || ROPT; };
+  function roomOpt() {
+    const o = oNow(), H = mode === 'host', bt = (k, v, t) => H ? `<button data-ro="${k}:${v}" class="${o[k] === v ? '' : 'g'}" style="margin:3px;padding:6px 14px;font-size:22px">${t}</button>` : (o[k] === v ? `<b style="margin:0 6px">${t}</b>` : '');
+    const row = (lab, html) => `<div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:4px 0;font-size:22px"><span style="min-width:120px">${lab}</span>${html}</div>`;
+    return `<div style="background:rgba(255,255,255,.55);border-radius:20px;padding:6px 10px;margin:6px 0">`
+      + row('โหมด', bt('md', 'pvp', '⚔️ แข่งกันเอง') + bt('md', 'coop', '👾 ช่วยกันล่ามอนสเตอร์'))
+      + row('จำนวนผู้เล่น', [2, 3, 4].map(n => bt('n', n, n + ' คน')).join(''))
+      + row('บอท', bt('bot', 1, '🤖 มีบอทช่วย') + bt('bot', 0, '🙅 ไม่มีบอท'))
+      + (o.bot ? row('บอทเก่ง', [1, 2, 3, 4, 5].map(l => bt('blv', l, l + ' ' + SK[l].nm)).join('')) : '')
+      + row('แมพ', bt('map', 'auto', '🎲 สุ่ม') + bt('map', 'l', 'ใหญ่') + bt('map', 'xl', '🗺️ ใหญ่พิเศษ'))
+      + (o.md === 'coop' ? row('โดนระเบิด', bt('bd', 0, '😇 ไม่ตาย') + bt('bd', 1, '💣 ตายเฉพาะระเบิดตัวเอง') + bt('bd', 2, '💥 ตายทุกลูก (รวมของเพื่อน)')) + row('ความยาก', bt('lv', 0, '🎲') + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(l => bt('lv', l, l)).join('')) : '') + `</div>`;
   }
   function hostStart() {
     const ls = seatList(), used = [], seats = [];
     for (const s of ls) { let c = s.ch; if (used.includes(c)) c = [0, 1, 2, 3].find(x => !used.includes(x)); used.push(c); seats.push({name: s.name, ch: c, peer: s.peer}); }
-    let bi = 0; while (seats.length < 4) { const c = [0, 1, 2, 3].find(x => !used.includes(x)); used.push(c); seats.push({name: BOTN[bi++], ch: c, bot: true}); }
-    G = newGame(seats); mySeat = 0; G.P[0].peer = myPeer; go();
+    let bi = 0; while (ROPT.bot && seats.length < ROPT.n) { const c = [0, 1, 2, 3].find(x => !used.includes(x)); used.push(c); seats.push({name: BOTN[bi++], ch: c, bot: true, sk: ROPT.blv || 2}); }
+    if (ROPT.md === 'pvp' && seats.length < 2) return msg('โหมดแข่งต้องมีอย่างน้อย 2 คน (หรือเปิดบอทช่วย)');
+    FLY = []; FT = []; G = newGame(seats, ROPT.md === 'coop' ? (ROPT.lv || pickLv()) : 0, {map: ROPT.map}); G.bd = ROPT.bd; mySeat = 0; G.P[0].peer = myPeer; go();
   }
   function leaveRoom() { try { unsub && unsub(); } catch (_) {} unsub = null; try { nroom && nroom.leave(); } catch (_) {} nroom = null; peers = []; }
   // ---------- จบเกม ----------
   function showEnd() {
     if (!G || !G.res || G.endShown) return;
-    if (G.mon) { G.endShown = 1; const r = G.res, m = me(); let coin = m.coins, en = m.en || 0; const cb = 30 + 15 * G.lv, eb = 1 + Math.floor(G.lv / 3); if (r.clear) { coin += cb; en += eb; } if (r.dead) { coin = Math.ceil(coin / 2); en = Math.ceil(en / 2); } else S.bm.mok = (S.bm.mok || 0) + 1;
+    if (G.mon) { G.endShown = 1; const r = G.res, m = me(); if (r.al) { r.dead = !r.al[mySeat]; r.by = r.by[mySeat]; } let coin = m.coins, en = m.en || 0; const cb = 30 + 15 * G.lv, eb = 1 + Math.floor(G.lv / 3); if (r.clear) { coin += cb; en += eb; } if (r.dead) { coin = Math.ceil(coin / 2); en = Math.ceil(en / 2); } else S.bm.mok = (S.bm.mok || 0) + 1;
       S.coins += coin; S.mg = S.mg || {}; S.mg.en = (S.mg.en || 0) + en; save(); hud(); snd(r.dead ? 'lose' : 'win');
-      show(`<h3>${r.clear ? '🏆 กำจัดมอนสเตอร์หมดแล้ว!' : r.dead ? (r.by === 'bomb' ? '💥 โดนระเบิดตัวเอง!' : '💥 โดนมอนสเตอร์ชน!') : '⏱ หมดเวลา!'}</h3><p>เลเวล ${G.lv} • กำจัดได้ ${G.kills}/${G.M.length} ตัว${r.clear ? ` (โบนัส +${cb} 🪙 +${eb} ⚡)` : ''}${r.dead ? '<br>ได้รับของที่เก็บไว้ครึ่งหนึ่ง' : ''}</p><div class="big">+${coin} 🪙</div>${en ? `<p>⚡ พลังงาน +${en}</p>` : ''}${monSrc === 'admin' ? '<button id="bmAg">เล่นอีกครั้ง</button>' : ''}<button class="g" id="bmLv">กลับ</button>`);
-      const ag = card.querySelector('#bmAg'); if (ag) ag.onclick = startMon; card.querySelector('#bmLv').onclick = close; return; }
+      show(`<h3>${r.clear ? '🏆 กำจัดมอนสเตอร์หมดแล้ว!' : r.dead ? (r.by === 'bomb' ? '💥 โดนระเบิดตัวเอง!' : '💥 โดนมอนสเตอร์ชน!') : '⏱ หมดเวลา!'}</h3><p>เลเวล ${G.lv} • กำจัดได้ ${G.kills}/${G.M.length} ตัว${r.clear ? ` (โบนัส +${cb} 🪙 +${eb} ⚡)` : ''}${r.dead ? '<br>ได้รับของที่เก็บไว้ครึ่งหนึ่ง' : ''}</p><div class="big">+${coin} 🪙</div>${en ? `<p>⚡ พลังงาน +${en}</p>` : ''}${mode === 'client' ? '<p>รอเจ้าของห้องเริ่มรอบใหม่ หรือออกจากห้องได้</p><button class="g" id="bmLv">ออกจากห้อง</button>' : mode === 'host' ? '<button id="bmAg">เล่นอีกรอบ (ห้องเดิม)</button><button class="g" id="bmLv">ออกจากห้อง</button>' : (monSrc === 'admin' ? '<button id="bmAg">เล่นอีกครั้ง</button>' : '') + '<button class="g" id="bmLv">กลับ</button>'}`);
+      const ag = card.querySelector('#bmAg'); if (ag) ag.onclick = mode === 'host' ? hostStart : startMon; card.querySelector('#bmLv').onclick = mode === 'solo' ? close : menu; return; }
     G.endShown = 1; const r = G.res, m = me(), win = r.w === mySeat, surv = r.draw && r.alive.includes(mySeat);
     const coin = (m ? m.coins : 0) + (win ? 180 : surv ? 60 : 20), en = win ? 8 : surv ? 3 : 0;
     S.coins += coin; S.mg = S.mg || {}; S.mg.en = (S.mg.en || 0) + en; S.bm.games++; if (win) S.bm.wins++; save(); hud(); snd(win ? 'win' : 'lose');
