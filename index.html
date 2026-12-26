@@ -2812,6 +2812,7 @@ const Bomb = (() => {
   el.querySelector('img.bg').src = A.bm_bg[0];
   const IM = {}; const im = k => { if (!IM[k]) { IM[k] = new Image(); IM[k].src = A[k][0]; } return IM[k]; };
   S.bm = Object.assign({ch: 0, wins: 0, games: 0}, S.bm || {});
+  let PT = []; const oc = document.createElement('canvas'), mc = document.createElement('canvas');
   let k = 1, rot = false, tx = 0, ty = 0, raf = 0, lastT = 0, G = null, mode = 'solo', room = null, nroom = null, unsub = null, code = '', myPeer = '', mySeat = 0, from = 'home', tipT = 0;
   // ---------- จัดหน้าจอ (แนวตั้ง = หมุนจอ) ----------
   function fit() {
@@ -2972,17 +2973,27 @@ const Bomb = (() => {
       for (let x = 0; x < GW; x++) { const c = G.grid[idx(x, y)], px = X0 + x * CX, py = Y0 + y * CY;
         if (c === '#') { const i2 = im('bm_stone'), w = CX * 1.02, h = w * A.bm_stone[2] / A.bm_stone[1]; g.drawImage(i2, px + (CX - w) / 2, py + CY - h + 2, w, h); }
         if (c === 'c') { const i2 = im('bm_crate'), w = CX * .98, h = w * A.bm_crate[2] / A.bm_crate[1]; g.drawImage(i2, px + (CX - w) / 2, py + CY - h + 1, w, h); } }
-      for (const d of G.deb) if (d.y === y) { const q = d.t / .8, i2 = im('bm_debris'), w = CX * (1 + q * .3); g.globalAlpha = 1 - q; g.drawImage(i2, X0 + d.x * CX + (CX - w) / 2, Y0 + d.y * CY + CY * .1 - q * 10, w, w * A.bm_debris[2] / A.bm_debris[1]); g.globalAlpha = 1; }
-      for (const b of G.B) if (b.y === y) { const i2 = im(CHR[b.ch].bomb), pul = 1 + Math.sin(now / (b.t < .8 ? 50 : 120)) * .08, s = CX * .92 * pul; g.save(); if (b.t < .8 && Math.floor(now / 80) % 2) g.filter = 'brightness(1.8)'; g.drawImage(i2, cxp(b.x) - s / 2, cyp(b.y) - s / 2 - 4, s, s); g.restore(); }
+      for (const d of G.deb) if (d.y === y) { if (!d.sp) { d.sp = 1; for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), v = 90 + Math.random() * 170; PT.push({x: cxp(d.x), y: cyp(d.y), vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: .6 + Math.random() * .3, w: 6 + Math.random() * 10, h: 4 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - .5) * 18, c: ['#c9853d', '#a86428', '#e0a45a'][i % 3], g: 520}); } } const q = d.t / .8, i2 = im('bm_debris'), w = CX * (1 + q * .3); g.globalAlpha = 1 - q; g.drawImage(i2, X0 + d.x * CX + (CX - w) / 2, Y0 + d.y * CY + CY * .1 - q * 10, w, w * A.bm_debris[2] / A.bm_debris[1]); g.globalAlpha = 1; }
+      for (const b of G.B) if (b.y === y) { const i2 = im(CHR[b.ch].bomb), sp = b.t < .8 ? 22 : b.t < 1.6 ? 12 : 7, ph = Math.sin(now / 1000 * sp), sw = CX * .92 * (1 + ph * .07), sh2 = CX * .92 * (1 - ph * .06), bx = cxp(b.x), by = cyp(b.y) + CY * .38; g.save(); g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(bx, by - 2, sw * .36, 7, 0, 0, 7); g.fill(); if (b.t < .8) g.filter = `brightness(${1 + (Math.sin(now / 45) + 1) * .4})`; g.drawImage(i2, bx - sw / 2, by - sh2 - 2, sw, sh2); g.restore(); if (Math.random() < .5) PT.push({x: bx + sw * .2, y: by - sh2 + 4, vx: (Math.random() - .5) * 60, vy: -40 - Math.random() * 60, t: 0, d: .35, s: 2.5, c: Math.random() < .5 ? '#fff6a0' : '#ff9a2e', g: 60}); }
       for (const p of G.P) if (Math.round(p.fy) === y) drawP(p, now);
     }
-    // ระเบิด
+    // ระเบิด: ผสมเฟรมต่อเนื่อง + ขอบนุ่ม + ประกาย
     for (const e of G.E) {
-      const q = e.t / e.d, fr = Math.min(3, Math.floor(q * 4.2)), half = (e.r + .55) * CX, sz = half * 2, ex = cxp(e.x), ey = cyp(e.y);
-      g.save(); g.beginPath(); for (const [x, y] of e.cells) g.rect(X0 + x * CX - 6, Y0 + y * CY - 6, CX + 12, CY + 12); g.clip();
-      g.globalAlpha = q > .7 ? Math.max(0, 1 - (q - .7) / .3) : 1; g.drawImage(im(CHR[e.ch].fx), fr * 192, (e.r - 1) * 192, 192, 192, ex - sz / 2, ey - sz / 2, sz, sz);
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .35; g.drawImage(im(CHR[e.ch].fx), fr * 192, (e.r - 1) * 192, 192, 192, ex - sz / 2, ey - sz / 2, sz, sz); g.restore();
+      const q = Math.min(1, e.t / e.d), fq = Math.min(2.999, q * 3.3), f0 = Math.floor(fq), fb = fq - f0, row = Math.min(4, e.r) - 1, half = (e.r + .6) * CX, grow = q < .18 ? .55 + q / .18 * .45 : 1 + (q - .18) * .06, sz = half * 2 * grow, ex = cxp(e.x), ey = cyp(e.y);
+      if (!e.sp) { e.sp = 1; const col = CHR[e.ch].col; for (const [x, y] of e.cells) for (let i = 0; i < 4; i++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 140; PT.push({x: cxp(x), y: cyp(y), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0, d: .5 + Math.random() * .4, s: 3 + Math.random() * 4, c: Math.random() < .4 ? '#fff' : col, g: 120}); } }
+      const S2 = Math.ceil(sz) + 2; if (oc.width < S2) { oc.width = oc.height = S2; } const o = oc.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, S2, S2); o.globalCompositeOperation = 'source-over';
+      const src = im(CHR[e.ch].fx); o.globalAlpha = 1 - fb; o.drawImage(src, f0 * 192, row * 192, 192, 192, 0, 0, sz, sz); o.globalAlpha = fb; o.drawImage(src, (f0 + 1) * 192, row * 192, 192, 192, 0, 0, sz, sz);
+      // หน้ากากขอบนุ่มตามช่องที่ระเบิดถึงจริง
+      const ox = ex - sz / 2, oy = ey - sz / 2; if (mc.width < S2) { mc.width = mc.height = S2; } const m2 = mc.getContext('2d'); m2.clearRect(0, 0, S2, S2); m2.filter = 'blur(7px)'; m2.fillStyle = '#000'; m2.beginPath();
+      for (const [x, y] of e.cells) m2.rect(X0 + x * CX - 8 - ox, Y0 + y * CY - 8 - oy, CX + 16, CY + 16); m2.fill(); m2.filter = 'none';
+      o.globalAlpha = 1; o.globalCompositeOperation = 'destination-in'; o.drawImage(mc, 0, 0); o.globalCompositeOperation = 'source-over';
+      const fade = q > .62 ? Math.max(0, 1 - (q - .62) / .38) : 1; g.save(); g.globalAlpha = fade; g.drawImage(oc, 0, 0, sz, sz, ox, oy, sz, sz); g.globalCompositeOperation = 'lighter'; g.globalAlpha = fade * (q < .3 ? .6 : .25); g.drawImage(oc, 0, 0, sz, sz, ox, oy, sz, sz); g.restore();
+      if (q < .15) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - q / .15; const gr = g.createRadialGradient(ex, ey, 0, ex, ey, CX * 1.6); gr.addColorStop(0, '#fff'); gr.addColorStop(.4, CHR[e.ch].col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(ex, ey, CX * 1.6, 0, 7); g.fill(); g.restore(); }
     }
+    // อนุภาค (ประกายระเบิด / เศษไม้ / ไฟชนวน)
+    g.save(); for (const p of PT) { p.t += dt; p.vx *= .97; p.vy = p.vy * .97 + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const q = p.t / p.d; g.globalAlpha = Math.max(0, 1 - q);
+      if (p.w) { g.save(); g.translate(p.x, p.y); g.rotate(p.r += p.vr * dt); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); } else { g.globalCompositeOperation = 'lighter'; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.s * (1 - q * .5), 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; } }
+    PT = PT.filter(p => p.t < p.d); g.restore();
     // HUD เวลา + ผู้เล่น
     g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 6; const tm = Math.max(0, Math.ceil(G.t)), ts = `⏱ ${Math.floor(tm / 60)}:${String(tm % 60).padStart(2, '0')}`; g.strokeText(ts, 836, 148); g.fillText(ts, 836, 148);
     G.P.forEach((p, i) => { const x = 560 + i * 0 ; });
@@ -2990,7 +3001,7 @@ const Bomb = (() => {
   }
   function drawP(p, now) {
     const i2 = im(CHR[p.ch].img); if (!i2.complete) return;
-    const fr = p.mv ? Math.floor(now / 110) % 4 : 0, row = p.d, h = CY * 1.85, w = h * 150 / 180, x = cxp(p.fx), y = cyp(p.fy) + CY * .42;
+    const fr = p.mv ? Math.floor(now / 95) % 4 : 0, row = p.d, h = CY * 1.85, w = h * 150 / 180, x = cxp(p.fx), y = cyp(p.fy) + CY * .42 - (p.mv ? Math.abs(Math.sin(now / 95 * Math.PI / 2)) * 3 : Math.sin(now / 400) * 1);
     g.save(); if (!p.alive) { const q = Math.min(1, (p.dieT || 0) / .8); g.globalAlpha = 1 - q; g.translate(x, y - q * 30); g.rotate(q * .6); g.translate(-x, -y); g.filter = 'grayscale(1)'; }
     else if (p.inv && Math.floor(now / 90) % 2) g.globalAlpha = .45;
     g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y - 4, w * .3, 8, 0, 0, 7); g.fill();
