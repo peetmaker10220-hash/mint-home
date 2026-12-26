@@ -356,6 +356,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 #mStage .mGC{position:absolute;inset:4px;display:flex;align-items:center;justify-content:center;animation:mGCb 1.1s ease-in-out infinite;cursor:pointer;z-index:1}
 #mStage .mGC img{width:104px;height:104px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}#mStage .mGC em{position:absolute;z-index:2;background:rgba(255,255,255,.85);border-radius:12px;padding:0 6px;right:6px;bottom:2px;font-style:normal;font-size:30px;font-weight:900;color:#7a4300;text-shadow:0 0 4px #fff,0 2px 0 #fff;line-height:1}#mStage .mGC.e em{color:#05507a}#mStage .mGC b{font-size:26px;font-weight:900;color:#7a4300;text-shadow:0 2px 0 #fff}#mStage .mGC.e b{color:#05507a}
 #mStage .mGC i{position:absolute;z-index:2;left:4px;top:0;font-style:normal;font-size:24px;font-weight:900;color:#fff;background:linear-gradient(#ffb02e,#e86a00);border-radius:10px;padding:0 7px;box-shadow:0 2px 0 rgba(0,0,0,.25)}#mStage .mGC.e i{background:linear-gradient(#4fd2ff,#2a7bff)}
+#mStage .mGC.p img{width:100px;height:100px;filter:drop-shadow(0 0 10px #fff36a) drop-shadow(0 2px 3px rgba(0,0,0,.3))}#mStage .mGC.p em{background:#ff7a2e;color:#fff}
 #mStage .mGC.l1 img{width:110px;height:110px}#mStage .mGC.l2 img{width:116px;height:116px;filter:drop-shadow(0 0 8px #fff6a0) drop-shadow(0 2px 3px rgba(0,0,0,.3))}#mStage .mGC.l3 img,#mStage .mGC.l4 img,#mStage .mGC.l5 img{width:122px;height:122px;filter:drop-shadow(0 0 12px #ffe45c) drop-shadow(0 0 4px #fff) drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 @keyframes mGCb{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.06)}}
 #mStage .mGift img{width:110px;height:110px;display:block}
@@ -2005,7 +2006,8 @@ const Match = (() => {
     const it = board[i], d = cells[i];
     const lv = it ? it[1] : 0;
     d.innerHTML = it ? (lv >= 7 ? '<i class="mRay"></i>' : '') + `<img src="${icon(it)}" alt="">` + (lv >= 8 ? '<b class="mTw t1">✦</b><b class="mTw t2">✦</b><b class="mTw t3">✦</b>' : '') + (lv >= 9 ? '<b class="mCrown">👑</b>' : '') : '';
-    if (!it && gf[i]) { const gl = gLv(gf[i]); d.innerHTML = `<div class="mGC${gf[i][0] ? ' e' : ''} l${gl}"><i>Lv${gl + 1}</i><img src="${gf[i][0] ? A.mg_orb[0] : A.mg_coin[0]}" alt=""><em>+${gf[i][1]}</em></div>`; }
+    if (!it && gf[i] && gf[i][0] === 2) d.innerHTML = `<div class="mGC p"><img src="${CoinRun.PAC}" alt=""><em>เล่น!</em></div>`;
+    else if (!it && gf[i]) { const gl = gLv(gf[i]); d.innerHTML = `<div class="mGC${gf[i][0] ? ' e' : ''} l${gl}"><i>Lv${gl + 1}</i><img src="${gf[i][0] ? A.mg_orb[0] : A.mg_coin[0]}" alt=""><em>+${gf[i][1]}</em></div>`; }
     d.className = 'mCell' + (lv >= 4 ? ' glow g' + lv : !it && gf[i] ? ' glow g4' : '') + (cls ? ' ' + cls : ''); if (cls) setTimeout(() => d.classList.remove(cls), 500);
   }
   const keep = () => { S.mg.board = board; save(); };
@@ -2138,7 +2140,18 @@ const Match = (() => {
     Music.sfx('sparkle'); mFloat(x, y - 10, en ? `🎁 ⚡+${amt}` : `🎁 🪙+${amt}`, en ? '#bff3ff' : '#ffe27a');
     setTimeout(() => { g.remove(); if (en) { enTick(); S.mg.en += amt; } else S.coins += amt; save(); enUI(); Music.sfx('coin'); }, 1300);
   }
+  // ลูกบอลแพคแมนเด้งลงช่องว่าง: แตะเพื่อเข้าไปเล่นมินิเกม 1 รอบ
+  function pacTok(i) {
+    const em = emptyCells(); if (!em.length) return; const [x, y] = cellXY(i);
+    const j = em.sort((a, b) => { const [ax, ay] = cellXY(a), [bx, by] = cellXY(b); return Math.hypot(ax - x, ay - y) - Math.hypot(bx - x, by - y); })[0], [tx, ty] = cellXY(j);
+    S.mg.crT = Date.now(); gf[j] = [2, 0, 0]; S.mg.gifts = gf; save(); cells[j].classList.add('busy');
+    const g = document.createElement('div'); g.className = 'mGift'; g.innerHTML = `<img src="${CoinRun.PAC}" alt="">`; g.style.left = x + 'px'; g.style.top = y + 'px'; st.appendChild(g);
+    g.animate([{transform: 'translate(-50%,-50%) scale(.2) rotate(0)'}, {left: (x + tx) / 2 + 'px', top: Math.min(y, ty) - 150 + 'px', transform: 'translate(-50%,-50%) scale(1.5) rotate(200deg)', offset: .5}, {left: tx + 'px', top: ty + 'px', transform: 'translate(-50%,-50%) scale(.9) rotate(360deg)'}], {duration: 800, easing: 'ease-in-out', fill: 'forwards'});
+    Music.sfx('sparkle'); mFloat(x, y - 10, '🎮 มินิเกมพิเศษ!', '#fff36a');
+    setTimeout(() => { g.remove(); cells[j].classList.remove('busy'); drawCell(j, 'merge'); Music.sfx('pop'); }, 820);
+  }
   function claim(i) {
+    if (gf[i][0] === 2) { delete gf[i]; S.mg.gifts = gf; drawCell(i); save(); Music.sfx('sparkle'); return CoinRun.open('token'); }
     const [en, amt] = gf[i]; delete gf[i]; S.mg.gifts = gf; drawCell(i); const [x, y] = cellXY(i);
     const g = document.createElement('div'); g.className = 'mGift'; g.innerHTML = `<img src="${en ? A.mg_orb[0] : A.mg_coin[0]}" alt="">`; g.style.left = x + 'px'; g.style.top = y + 'px'; st.appendChild(g);
     const [tx, ty] = en ? [770, 75] : [530, 75];
@@ -2183,7 +2196,7 @@ const Match = (() => {
   });
   addEventListener('pointermove', e => {
     if (!drag) return;
-    if (!drag.m && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { drag.m = true; ghost.src = drag.g ? (gf[drag.i][0] ? A.mg_orb[0] : A.mg_coin[0]) : icon(board[drag.i]); ghost.style.width = 96 * k + 'px'; ghost.style.display = 'block'; cells[drag.i].style.opacity = .35; }
+    if (!drag.m && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { drag.m = true; ghost.src = drag.g ? (gf[drag.i][0] === 2 ? CoinRun.PAC : gf[drag.i][0] ? A.mg_orb[0] : A.mg_coin[0]) : icon(board[drag.i]); ghost.style.width = 96 * k + 'px'; ghost.style.display = 'block'; cells[drag.i].style.opacity = .35; }
     if (!drag.m) return;
     ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
     // เลื่อนแถวลูกค้าอัตโนมัติเมื่อลากไปชิดขอบ
@@ -2206,7 +2219,7 @@ const Match = (() => {
       if (a[1] >= MAXLV) { toast('ขั้นสูงสุดแล้ว นำไปขายให้ลูกค้าได้เลย'); return; }
       board[j] = [a[0], a[1] + 1]; board[d.i] = null; drawCell(d.i); drawCell(j, 'merge'); Music.merge(a[0], a[1] + 1);
       if (board[j][1] >= 3) bonus(j, board[j][1]);
-      if (board[j][1] >= 3 && Math.random() < .05) setTimeout(() => { if (running && M.classList.contains('on')) CoinRun.offer(); }, 900);
+      if (board[j][1] >= 3 && Math.random() < .05 && Date.now() - (S.mg.crT || 0) > 180000 && !Object.values(gf).some(g => g[0] === 2)) pacTok(j);
       if (board[j][1] >= 4) { const [x, y] = cellXY(j); burst(x, y, board[j][1]); mFloat(x, y - 60, '✨ ' + CH[a[0]][1][a[1]] + ' ✨', ['', '', '', '', '#fff3b0', '#ffd0f4', '#fff', '#ffe08a', '#bdf3ff', '#fff6c2'][board[j][1]]); }
     } else { board[j] = a; board[d.i] = b; drawCell(d.i); drawCell(j); }
     keep();
@@ -2220,7 +2233,7 @@ const Match = (() => {
     const b = gf[j];
     if (!board[j] && b) {
       const la = gLv(a), lb = gLv(b);
-      if (a[0] === b[0] && la === lb) {
+      if (a[0] === b[0] && la === lb && a[0] !== 2) {
         if (la >= GMAX) return toast('ของรางวัลระดับสูงสุดแล้ว แตะเพื่อเก็บได้เลย');
         gf[j] = [a[0], GV[a[0]][la + 1], la + 1]; delete gf[d.i]; S.mg.gifts = gf; drawCell(d.i); drawCell(j, 'merge'); save();
         const [x, y] = cellXY(j); Music.sfx('sparkle'); mFloat(x, y - 60, `${a[0] ? '⚡' : '🪙'} Lv${la + 2} +${gf[j][1]}`, a[0] ? '#bff3ff' : '#ffe27a'); if (la + 1 >= 3) burst(x, y, la + 2);
@@ -2285,30 +2298,14 @@ const Match = (() => {
   }
   function open() { Music.play('match'); M.classList.add('on'); fit(); start(); last = 0; requestAnimationFrame(loop); }
   function close() { running = false; M.classList.remove('on'); custs.forEach(c => c.el.remove()); custs = []; save(); Home.show(); }
-  return {open, _d: {get board() { return board; }, get custs() { return custs; }, get gf() { return gf; }, drawCell, spawn, bonus}};
+  return {open, _d: {get board() { return board; }, get custs() { return custs; }, get gf() { return gf; }, drawCell, spawn, bonus, pacTok}};
 })();
 
 /* =================== มินิเกมวิ่งเก็บเหรียญหนีปีศาจ =================== */
 const CoinRun = (() => {
-  const MAP = [
-    '###############',
-    '#......#......#',
-    '#.##.#.#.#.##.#',
-    '#.............#',
-    '#.##.#####.##.#',
-    '#....#G.G#....#',
-    '####.#.G.#.####',
-    '#.............#',
-    '####.#####.####',
-    '#.............#',
-    '#.##.##.##.##.#',
-    '#...#.....#...#',
-    '###.#.###.#.###',
-    '#......P......#',
-    '#.####.#.####.#',
-    '#......#......#',
-    '###############'];
-  const W = MAP[0].length, H = MAP.length, T0 = 30, CLOCK = 5;
+  const MAPS = [["###############", "#......#......#", "#.##.#.#.#.##.#", "#.............#", "#.##.#####.##.#", "#....#G.G#....#", "####.#.G.#.####", "#.............#", "####.#####.####", "#.............#", "#.##.##.##.##.#", "#...#.....#...#", "###.#.###.#.###", "#......P......#", "#.####.#.####.#", "#......#......#", "###############"], ["###############", "#.............#", "#.#.###.###.#.#", "#.#.........#.#", "#...#######...#", "##.#.#G.G#.#.##", "#..#.#.G.#.#..#", "#.............#", "#.##.#####.##.#", "#....#...#....#", "##.#.#.#.#.#.##", "#..#.......#..#", "#.##.##.##.##.#", "#......P......#", "#.#.###.###.#.#", "#.............#", "###############"], ["###############", "#...#.....#...#", "#.#.#.#.#.#.#.#", "#.............#", "##.#.#####.#.##", "#..#.#G.G#.#..#", "#.##.#.G.#.##.#", "#.............#", "#.#.#######.#.#", "#.#.........#.#", "#...###.###...#", "###.........###", "#...#.#.#.#...#", "#.#....P....#.#", "#.#.##.#.##.#.#", "#.............#", "###############"], ["###############", "#.............#", "#.##.##.##.##.#", "#.##.##.##.##.#", "#....#####....#", "#.##.#G.G#.##.#", "#.##.#.G.#.##.#", "#.............#", "##.#.#####.#.##", "#..#.......#..#", "#.##.##.##.##.#", "#.............#", "#.#.###.###.#.#", "#.#....P....#.#", "#.####.#.####.#", "#.............#", "###############"], ["###############", "#.....#.#.....#", "#.###.#.#.###.#", "#.............#", "#.#.#######.#.#", "#.#..#G.G#..#.#", "#.##.#.G.#.##.#", "#.............#", "#.##.#####.##.#", "#.#.........#.#", "#.#.##.#.##.#.#", "#.............#", "##.##.#.#.##.##", "#......P......#", "#.#.#.###.#.#.#", "#...#.....#...#", "###############"], ["###############", "#.............#", "###.#.#.#.#.###", "#...#.#.#.#...#", "#.#..#####..#.#", "#.##.#G.G#.##.#", "#....#.G.#....#", "##.#.......#.##", "#..#.#####.#..#", "#.##.......##.#", "#....#.#.#....#", "#.##.#...#.##.#", "#.#.........#.#", "#.#.##.P.##.#.#", "#.............#", "#.##.#.#.#.##.#", "###############"], ["###############", "#...#.....#...#", "#.#...#.#...#.#", "#.#.#.#.#.#.#.#", "#...#######...#", "##.###G.G###.##", "#....#.G.#....#", "#.#.........#.#", "#.#.#######.#.#", "#.............#", "###.#.#.#.#.###", "#...#.#.#.#...#", "#.#.........#.#", "#.#.##.P.##.#.#", "#.............#", "#.##.##.##.##.#", "###############"], ["###############", "#.............#", "#.#.#.#.#.#.#.#", "#.............#", "#.#.#######.#.#", "#.#..#G.G#..#.#", "#.##.#.G.#.##.#", "#.............#", "##.#.#####.#.##", "#......#......#", "#.##.#...#.##.#", "#..#.#.#.#.#..#", "##...........##", "#..##..P..##..#", "#.#..#.#.#..#.#", "#...#.....#...#", "###############"], ["###############", "##...........##", "#..#.##.##.#..#", "#.##.......##.#", "#....#####....#", "#.##.#G.G#.##.#", "#..#.#.G.#.#..#", "##...........##", "#..#.#####.#..#", "#.##.......##.#", "#....##.##....#", "#.##.......##.#", "#..#.##.##.#..#", "##.#...P...#.##", "#..###.#.###..#", "#.............#", "###############"], ["###############", "#...#.....#...#", "#.#.#.#.#.#.#.#", "#.#...#.#...#.#", "#.###########.#", "#...##G.G##...#", "#.#..#.G.#..#.#", "#.#.........#.#", "#...#######...#", "##.#.......#.##", "#..#.#.#.#.#..#", "#.##.#...#.##.#", "#.............#", "#.#.##.P.##.#.#", "#.#....#....#.#", "#...##...##...#", "###############"]];
+  let MAP = MAPS[0], mapI = -1;
+  const W = 15, H = 17, T0 = 30, CLOCK = 5;
   const el = document.createElement('div'); el.id = 'cRun';
   el.innerHTML = `<style>
 #cRun{position:fixed;inset:0;z-index:80;display:none;background:radial-gradient(circle at 50% 30%,#3b2a6b,#160d2e);touch-action:none;user-select:none;font-family:inherit;color:#fff}
@@ -2340,9 +2337,10 @@ const CoinRun = (() => {
   }
   function fillCoins() { const c = new Set(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (MAP[y][x] === '.' || MAP[y][x] === 'P') c.add(y * W + x); c.delete(st.p.y * W + st.p.x); return c; }
   function reset() {
+    let n; do n = Math.floor(Math.random() * MAPS.length); while (n === mapI && MAPS.length > 1); mapI = n; MAP = MAPS[n];
     let p = null; const gh = [];
     MAP.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'P') p = {x, y}; if (ch === 'G') gh.push({x, y}); }));
-    st = {t: T0, got: 0, p: {x: p.x, y: p.y, fx: p.x, fy: p.y, d: -1, nd: -1, face: 1}, gh: gh.map((q, i) => ({x: q.x, y: q.y, fx: q.x, fy: q.y, d: 0, k: i, wait: 2 + i * 2})), clocks: [], nextClock: 4, over: false, fl: []};
+    st = {t: T0, got: 0, p: {x: p.x, y: p.y, fx: p.x, fy: p.y, d: -1, nd: -1, face: 1}, gh: gh.map((q, i) => ({x: q.x, y: q.y, fx: q.x, fy: q.y, d: 0, k: i, wait: 2 + i * 2})), clocks: [], nextClock: 4, ens: [], nextEn: 7 + Math.random() * 6, engot: 0, over: false, fl: []};
     st.coins = fillCoins();
   }
   // ---- ควบคุม: ปุ่ม / ปัด / คีย์บอร์ด ----
@@ -2365,6 +2363,7 @@ const CoinRun = (() => {
   function arrive(o) {
     if (o !== st.p) return; const key = o.y * W + o.x;
     if (st.coins.delete(key)) { st.got++; Music.sfx('tink'); if (!st.coins.size) { st.coins = fillCoins(); st.t += CLOCK; flt(o.x, o.y, '✨ เก็บหมด! +5 วิ', '#ffe27a'); Music.sfx('sparkle'); } }
+    const ei = st.ens.findIndex(c => c.x === o.x && c.y === o.y); if (ei >= 0) { const a = st.ens[ei].a; st.ens.splice(ei, 1); st.engot += a; S.mg = S.mg || {}; S.mg.en = (S.mg.en || 0) + a; save(); flt(o.x, o.y, `⚡ +${a}`, '#9ff3ff'); Music.sfx('sparkle'); }
     const ci = st.clocks.findIndex(c => c.x === o.x && c.y === o.y); if (ci >= 0) { st.clocks.splice(ci, 1); st.t += CLOCK; flt(o.x, o.y, '⏱ +5 วิ', '#9ff3ff'); Music.sfx('sparkle'); }
   }
   const pChoose = o => { if (o.nd >= 0 && !wall(o.x + DX[o.nd], o.y + DY[o.nd])) { o.d = o.nd; } if (o.d >= 0) o.face = o.d === 3 ? -1 : o.d === 1 ? 1 : o.face; };
@@ -2401,13 +2400,12 @@ const CoinRun = (() => {
     st.coins.forEach(k => { const x = (k % W + .5) * cs, y = (Math.floor(k / W) + .5) * cs, r = cs * .17;
       g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(x, y, r * (0.75 + .25 * Math.abs(Math.sin(now / 300 + k))), r, 0, 0, 7); g.fill(); g.strokeStyle = '#c98a00'; g.lineWidth = 1.5; g.stroke(); });
     st.clocks.forEach(c => { const x = (c.x + .5) * cs, y = (c.y + .5) * cs; g.font = `${cs * .8}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = c.life < 2 ? (Math.sin(now / 80) > 0 ? 1 : .3) : 1; g.fillText('⏱', x, y + tw * 2); g.globalAlpha = 1; });
+    st.ens.forEach(c => { const x = (c.x + .5) * cs, y = (c.y + .5) * cs; g.save(); g.globalAlpha = c.life < 2 ? (Math.sin(now / 80) > 0 ? 1 : .3) : 1; g.shadowColor = '#5fe0ff'; g.shadowBlur = 12; g.font = `${cs * .8}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⚡', x, y - tw * 2); g.restore(); });
     st.gh.forEach(o => ghost((o.fx + .5) * cs, (o.fy + .5) * cs, o.k, now));
-    const p = st.p, px = (p.fx + .5) * cs, py = (p.fy + .5) * cs, R = cs * .74, bob = p.d >= 0 ? Math.abs(Math.sin(now / 90)) * cs * .12 : 0;
-    g.save(); g.translate(px, py - bob); g.scale(p.face, 1);
-    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, R * .7 + bob, R * .55, R * .15, 0, 0, 7); g.fill();
-    if (ava) { g.beginPath(); g.arc(0, 0, R * .78, 0, 7); g.fillStyle = '#fff3d6'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffd23f'; g.stroke(); g.save(); g.clip(); g.drawImage(ava, -R, -R * .95, R * 2, R * 2); g.restore(); }
-    else { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 0, R * .7, 0, 7); g.fill(); }
-    g.restore();
+    const p = st.p, px = (p.fx + .5) * cs, py = (p.fy + .5) * cs, mv = p.d >= 0, bob = mv ? Math.abs(Math.sin(now / 85)) * cs * .1 : 0, sw = mv ? Math.sin(now / 85) * .1 : 0;
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(px, py + cs * .42, cs * .34, cs * .1, 0, 0, 7); g.fill();
+    if (ava) { const hh = cs * 1.85, ww = hh * ava.width / ava.height; g.save(); g.translate(px, py + cs * .45 - bob); g.rotate(sw); g.scale(p.face, 1); g.drawImage(ava, -ww / 2, -hh, ww, hh); g.restore(); }
+    else { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(px, py, cs * .4, 0, 7); g.fill(); }
     st.fl = st.fl.filter(f => f.a > 0); st.fl.forEach(f => { g.globalAlpha = Math.min(1, f.a); g.fillStyle = f.c; g.font = `900 ${cs * .6}px sans-serif`; g.textAlign = 'center'; g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3; g.strokeText(f.t, f.x, f.y); g.fillText(f.t, f.x, f.y); g.globalAlpha = 1; });
   }
   function loop(now) {
@@ -2420,6 +2418,9 @@ const CoinRun = (() => {
       st.gh.forEach(o => { if (o.wait > 0) { o.wait -= dt; return; } step(o, gs, dt, gChoose); if (Math.hypot(o.fx - st.p.fx, o.fy - st.p.fy) < .6) end(true); });
       st.nextClock -= dt; if (st.nextClock <= 0 && st.clocks.length < 2) { st.nextClock = 5 + Math.random() * 4; const free = [...st.coins].concat([]).filter(k => Math.abs(k % W - st.p.x) + Math.abs(Math.floor(k / W) - st.p.y) > 4); const pick = free[Math.floor(Math.random() * free.length)];
         if (pick !== undefined) st.clocks.push({x: pick % W, y: Math.floor(pick / W), life: 8}); }
+      st.nextEn -= dt; if (st.nextEn <= 0 && !st.ens.length) { st.nextEn = 8 + Math.random() * 7; const free = [...st.coins].filter(k => Math.abs(k % W - st.p.x) + Math.abs(Math.floor(k / W) - st.p.y) > 4 && !st.clocks.some(c => c.x === k % W && c.y === Math.floor(k / W))); const pick = free[Math.floor(Math.random() * free.length)];
+        if (pick !== undefined) st.ens.push({x: pick % W, y: Math.floor(pick / W), life: 8, a: 2 + Math.floor(Math.random() * 3)}); }
+      st.ens.forEach(c => c.life -= dt); st.ens = st.ens.filter(c => c.life > 0);
       st.clocks.forEach(c => c.life -= dt); st.clocks = st.clocks.filter(c => c.life > 0);
       st.fl.forEach(f => { f.y -= dt * 30; f.a -= dt * .9; });
       if (st.t <= 0) { st.t = 0; end(false); }
@@ -2431,33 +2432,30 @@ const CoinRun = (() => {
   function end(caught) {
     if (st.over) return; st.over = true; st.run = false; const pay = st.got * perCoin();
     S.coins += pay; save(); Music.sfx(caught ? 'clonk' : 'coin'); if (typeof money === 'function') try { money(); } catch (e) {}
-    setTimeout(() => show(`<h3>${caught ? '👻 โดนปีศาจจับแล้ว!' : '⏱ หมดเวลา!'}</h3><p>เก็บได้ ${st.got} เหรียญ</p><div class="big">+${pay} 🪙</div><button id="cRAg">เล่นอีกครั้ง (⚡10)</button><button class="g" id="cRQ">กลับ</button>`), 500);
+    setTimeout(() => show(`<h3>${caught ? '👻 โดนปีศาจจับแล้ว!' : '⏱ หมดเวลา!'}</h3><p>เก็บได้ ${st.got} เหรียญ</p><div class="big">+${pay} 🪙</div>${st.engot ? `<p>⚡ พลังงาน +${st.engot}</p>` : ''}${mode === 'admin' ? '<button id="cRAg">เล่นอีกครั้ง</button>' : ''}<button class="g" id="cRQ">กลับ</button>`), 500);
   }
   function show(h) { card.innerHTML = h; pop.classList.add('on');
     const ag = card.querySelector('#cRAg'), q = card.querySelector('#cRQ'), go = card.querySelector('#cRGo');
-    if (ag) ag.onclick = () => { if (!S.mg || !S.mg.cfree) { if ((S.mg && S.mg.en || 0) < 10) return (ag.textContent = 'ต้องใช้ ⚡10'); S.mg.en -= 10; save(); } else S.mg.cfree = 0; begin(); };
+    if (ag) ag.onclick = () => begin();
     if (q) q.onclick = close; if (go) go.onclick = begin; }
   function begin() { pop.classList.remove('on'); reset(); st.el = 0; st.t0 = T0; st.run = false; lastT = 0;
     let n = 3; const cd = () => { if (!el.classList.contains('on')) return; if (n > 0) { st.fl.push({x: W * cs / 2, y: H * cs / 2, t: String(n), c: '#fff', a: 1}); Music.sfx('tink'); n--; setTimeout(cd, 700); } else { st.fl.push({x: W * cs / 2, y: H * cs / 2, t: 'เริ่ม!', c: '#ffe27a', a: 1}); st.run = true; } }; cd(); }
-  function open(free) {
-    from = $('#match') && $('#match').classList.contains('on') ? 'match' : 'home';
+  let mode = 'admin';
+  function open(md) {
+    mode = md || 'admin'; from = $('#match') && $('#match').classList.contains('on') ? 'match' : 'home';
     el.classList.add('on'); fit(); reset(); Music.play('kang');
-    Dress.avatar().then(u => { const i = new Image(); i.onload = () => ava = i; i.src = u; }).catch(() => {});
-    show(`<h3>🪙 วิ่งเก็บเหรียญ!</h3><p>ปัดหน้าจอหรือกดปุ่มลูกศรเพื่อวิ่ง<br>เก็บเหรียญให้ได้มากที่สุดใน <b>30 วินาที</b><br>เก็บ ⏱ เพื่อเพิ่มเวลา +5 วิ<br>ระวัง! อย่าให้ปีศาจจับได้ 👻</p><p>เหรียญละ ${perCoin()} 🪙</p><button id="cRGo">เริ่มเลย!</button>`);
+    Dress.fullBody().then(c => ava = c).catch(() => {});
+    show(`<h3>🪙 วิ่งเก็บเหรียญ!</h3><p>ปัดหน้าจอหรือกดปุ่มลูกศรเพื่อวิ่ง<br>เก็บเหรียญให้ได้มากที่สุดใน <b>30 วินาที</b><br>เก็บ ⏱ เพื่อเพิ่มเวลา +5 วิ<br>ระวัง! อย่าให้ปีศาจจับได้ 👻</p><p>เหรียญละ ${perCoin()} 🪙 • บางครั้งมี ⚡ พลังงานให้เก็บ</p><button id="cRGo">เริ่มเลย!</button>`);
     cancelAnimationFrame(raf); lastT = 0; raf = requestAnimationFrame(loop);
   }
   function close() { el.classList.remove('on'); pop.classList.remove('on'); cancelAnimationFrame(raf); Music.play(from === 'match' ? 'match' : 'home'); }
-  el.querySelector('#cRX').onclick = () => { if (st && st.run && !st.over) end(false); else close(); };
+  el.querySelector('#cRX').onclick = () => { if (st && st.run && !st.over) end(false); else if (!(st && st.over) && mode === 'token' && !st.run) { close(); } else close(); };
   addEventListener('resize', () => { if (el.classList.contains('on')) fit(); });
-  // ข้อเสนอแบบเด้งระหว่างเล่นจับคู่
-  function offer() {
-    S.mg = S.mg || {}; if (Date.now() - (S.mg.crT || 0) < 180000) return false; S.mg.crT = Date.now(); save();
-    el.classList.add('on'); fit(); reset(); cancelAnimationFrame(raf); lastT = 0; raf = requestAnimationFrame(loop); from = 'match';
-    show(`<h3>🎉 มินิเกมพิเศษเด้งออกมา!</h3><p>วิ่งเก็บเหรียญหนีปีศาจ 30 วินาที<br>เล่นฟรีรอบนี้!</p><button id="cRGo2">เล่นเลย!</button><button class="g" id="cRQ">ไว้ก่อน</button>`);
-    card.querySelector('#cRGo2').onclick = () => { el.classList.remove('on'); open(true); };
-    return true;
-  }
-  return {open, offer, _st: () => st};
+  // ไอคอนลูกบอลแพคแมน (ใช้บนกระดานจับคู่)
+  const PAC = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'); const gr = q.createRadialGradient(50, 44, 8, 64, 64, 60); gr.addColorStop(0, '#fff6a8'); gr.addColorStop(.6, '#ffd21f'); gr.addColorStop(1, '#f0a000');
+    q.fillStyle = gr; q.beginPath(); q.moveTo(64, 64); q.arc(64, 64, 56, .22 * Math.PI, 1.78 * Math.PI); q.closePath(); q.fill(); q.lineWidth = 4; q.strokeStyle = '#b87400'; q.stroke();
+    q.fillStyle = '#3a2410'; q.beginPath(); q.arc(68, 36, 7, 0, 7); q.fill(); q.fillStyle = '#ffd23f'; [[104, 64], [124, 64]].forEach(([x, y]) => { q.beginPath(); q.arc(x, y, 0, 0, 7); q.fill(); }); return c.toDataURL(); })();
+  return {open, PAC, _st: () => st};
 })();
 
 /* =================== ห้องแต่งตัว =================== */
@@ -2727,7 +2725,22 @@ const Dress = (() => {
       try { return c.toDataURL('image/png'); } catch (e) { return B[0]; }
     }); });
   }
-  return {open, avatar};
+  // ตัวเต็ม (หัว+ชุด) สำหรับมินิเกม
+  function fullBody() {
+    const d = S.dress, bk = BODIES[d.body][0], bm = META.body[bk], hm = META.hair[d.hair], B = A['dz_b_' + bk];
+    return getHF(d.hair, d.face).then(H => {
+    const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+    return Promise.all([load(B[0]), load(H[0])]).then(([bi, hi]) => {
+      const bw = bm[2], bh = bw * bi.naturalHeight / bi.naturalWidth, bl = CX - bm[0], bt = FEET - bh, hl = CX + HEADX - hm[0], ht = bt + bm[1] + NECK - hm[1], hw = H[1], hh = hw * hi.naturalHeight / hi.naturalWidth;
+      const x0 = Math.min(bl, hl), x1 = Math.max(bl + bw, hl + hw), y0 = ht, y1 = bt + bh, CH = 320, s = CH / (y1 - y0), CW = Math.ceil((x1 - x0) * s);
+      const c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d'), ox = -x0 * s, oy = -y0 * s;
+      g.drawImage(hi, ox + hl * s, oy + ht * s, hw * s, hh * s);
+      g.drawImage(bi, ox + bl * s, oy + bt * s, bw * s, bh * s);
+      g.save(); g.beginPath(); g.rect(0, 0, CW, oy + (ht + hm[1] - 4) * s); g.clip(); g.drawImage(hi, ox + hl * s, oy + ht * s, hw * s, hh * s); g.restore();
+      return c;
+    }); });
+  }
+  return {open, avatar, fullBody};
 })();
 
 /* =================== ห้องออนไลน์ผ่าน Firebase (เล่นได้ทุกคน ไม่ต้องมีบัญชี) =================== */
