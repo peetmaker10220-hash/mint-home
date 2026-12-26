@@ -2007,8 +2007,8 @@ const Match = (() => {
     const it = board[i], d = cells[i];
     const lv = it ? it[1] : 0;
     d.innerHTML = it ? (lv >= 7 ? '<i class="mRay"></i>' : '') + `<img src="${icon(it)}" alt="">` + (lv >= 8 ? '<b class="mTw t1">✦</b><b class="mTw t2">✦</b><b class="mTw t3">✦</b>' : '') + (lv >= 9 ? '<b class="mCrown">👑</b>' : '') : '';
-    if (!it && gf[i] && gf[i][0] === 2) d.innerHTML = `<div class="mGC p"><img src="${CoinRun.PAC}" alt=""><em>เล่น!</em></div>`;
-    else if (!it && gf[i] && gf[i][0] === 3) d.innerHTML = `<div class="mGC p s"><img src="${A.sea_en0[0]}" alt=""><em>ออกเรือ!</em></div>`;
+    if (!it && gf[i] && gf[i][0] === 2) d.innerHTML = `<div class="mGC p"><img src="${CoinRun.PAC}" alt=""></div>`;
+    else if (!it && gf[i] && gf[i][0] === 3) d.innerHTML = `<div class="mGC p s"><img src="${A.sea_en0[0]}" alt=""></div>`;
     else if (!it && gf[i]) { const gl = gLv(gf[i]); d.innerHTML = `<div class="mGC${gf[i][0] ? ' e' : ''} l${gl}">${gl >= 4 ? '<b class="mTw t1">✦</b><b class="mTw t2">✦</b>' : ''}<img src="${gf[i][0] ? A.mg_orb[0] : A.mg_coin[0]}" alt=""><em>+${gf[i][1]}</em></div>`; }
     d.className = 'mCell' + (lv >= 4 ? ' glow g' + lv : !it && gf[i] ? ' glow g' + (gf[i][0] >= 2 ? 4 : Math.min(9, 4 + gLv(gf[i]))) : '') + (cls ? ' ' + cls : ''); if (cls) setTimeout(() => d.classList.remove(cls), 500);
   }
@@ -2151,7 +2151,7 @@ const Match = (() => {
     if (tk === 3) S.mg.seaT = Date.now(); else S.mg.crT = Date.now(); gf[j] = [tk, 0, 0]; S.mg.gifts = gf; save(); cells[j].classList.add('busy');
     const g = document.createElement('div'); g.className = 'mGift'; g.innerHTML = `<img src="${tk === 3 ? A.sea_en0[0] : CoinRun.PAC}" alt="">`; g.style.left = x + 'px'; g.style.top = y + 'px'; st.appendChild(g);
     g.animate([{transform: 'translate(-50%,-50%) scale(.2) rotate(0)'}, {left: (x + tx) / 2 + 'px', top: Math.min(y, ty) - 150 + 'px', transform: 'translate(-50%,-50%) scale(1.5) rotate(200deg)', offset: .5}, {left: tx + 'px', top: ty + 'px', transform: 'translate(-50%,-50%) scale(.9) rotate(360deg)'}], {duration: 800, easing: 'ease-in-out', fill: 'forwards'});
-    Music.sfx('sparkle'); mFloat(x, y - 10, tk === 3 ? '⚓ เรือของเรามาแล้ว!' : '🎮 มินิเกมพิเศษ!', '#fff36a');
+    Music.sfx('sparkle');
     setTimeout(() => { g.remove(); cells[j].classList.remove('busy'); drawCell(j, 'merge'); Music.sfx('pop'); }, 820);
   }
   function claim(i) {
