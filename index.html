@@ -2854,7 +2854,20 @@ const Bomb = (() => {
   }
   addEventListener('resize', () => { if (el.classList.contains('on')) fit(); });
   const toStage = (cx, cy) => rot ? [(cy - ty) / k, (tx - cx) / k] : [(cx - tx) / k, (cy - ty) / k];
-  function hud() { el.querySelector('#bmCoin').textContent = Math.floor(S.coins).toLocaleString(); el.querySelector('#bmEn').textContent = (S.mg && S.mg.en) || 0; el.querySelector('#bmGem').textContent = (S.gems || 0).toLocaleString(); }
+  // ของรางวัลลอยเข้าช่องเงิน/พลังงานด้านบน (โหมดล่ามอนสเตอร์)
+  let FLY = [], FT = []; const HUDP = [[1150, 37], [1381, 37]];
+  function flyTo(x, y, kind, amt) { const n = amt < 5 ? 1 : Math.min(6, Math.max(2, Math.round(amt / 5))), per = Math.floor(amt / n);
+    for (let i = 0; i < n; i++) FLY.push({x0: x + (Math.random() - .5) * 20, y0: y, kind, t: -i * .09, d: 1 + Math.random() * .15, amt: i === n - 1 ? amt - per * (n - 1) : per, up: 70 + Math.random() * 60, sx: (Math.random() - .5) * 110});
+    FT.push({x, y: y - 20, txt: `+${amt} ${kind ? '⚡' : '🪙'}`, t: 0, col: kind ? '#9fe8ff' : '#ffe14d'}); }
+  function drawFly(dt) {
+    for (const f of FLY.slice()) { f.t += dt; if (f.t < 0) continue; const q = Math.min(1, f.t / f.d), [tx2, ty2] = HUDP[f.kind]; let x, y, sc;
+      if (q < .3) { const a = q / .3; x = f.x0 + f.sx * a; y = f.y0 - f.up * Math.sin(a * Math.PI / 2); sc = .6 + a * .5; }
+      else { const a = (q - .3) / .7, e = a * a, px = f.x0 + f.sx, py = f.y0 - f.up, cx2 = (px + tx2) / 2, cy2 = Math.min(py, ty2) - 120; x = (1 - e) * (1 - e) * px + 2 * (1 - e) * e * cx2 + e * e * tx2; y = (1 - e) * (1 - e) * py + 2 * (1 - e) * e * cy2 + e * e * ty2; sc = 1.1 - a * .45; }
+      const i2 = im(f.kind ? 'mg_orb' : 'mg_coin'), s2 = 46 * sc; g.save(); g.shadowColor = f.kind ? '#7fe0ff' : '#ffe066'; g.shadowBlur = 14; g.drawImage(i2, x - s2 / 2, y - s2 / 2, s2, s2); g.restore();
+      if (q >= 1) { FLY.splice(FLY.indexOf(f), 1); if (G) G[f.kind ? 'gotE' : 'gotC'] = (G[f.kind ? 'gotE' : 'gotC'] || 0) + f.amt; hud(); snd(f.kind ? 'tink' : 'coin'); const e2 = el.querySelector(f.kind ? '#bmEn' : '#bmCoin'); e2.animate([{transform: 'translate(-50%,-50%) scale(1.35)'}, {transform: 'translate(-50%,-50%) scale(1)'}], {duration: 260}); } }
+    for (const t of FT.slice()) { t.t += dt; const q = t.t / 1.1; if (q >= 1) { FT.splice(FT.indexOf(t), 1); continue; } g.save(); g.globalAlpha = q < .7 ? 1 : 1 - (q - .7) / .3; g.font = '900 36px sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = 'rgba(60,30,0,.8)'; g.fillStyle = t.col; const yy = t.y - q * 70; g.strokeText(t.txt, t.x, yy); g.fillText(t.txt, t.x, yy); g.restore(); }
+  }
+  function hud() { const pv = G && G.mon && !G.endShown; el.querySelector('#bmCoin').textContent = Math.floor(S.coins + (pv ? G.gotC || 0 : 0)).toLocaleString(); el.querySelector('#bmEn').textContent = ((S.mg && S.mg.en) || 0) + (pv ? G.gotE || 0 : 0); el.querySelector('#bmGem').textContent = (S.gems || 0).toLocaleString(); }
   function tip(t) { const e = el.querySelector('#bmTip'); e.textContent = t; e.style.opacity = 1; clearTimeout(tipT); tipT = setTimeout(() => e.style.opacity = 0, 2000); }
   // ---------- ภาพตัวละครย่อ (สำหรับเลือกตัว) ----------
   function face(c, ci) { const i = im(CHR[ci].img), f = () => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(i, 0, 2 * 180, 150, 180, 0, 0, c.width, c.height); }; i.complete ? f() : i.addEventListener('load', f, {once: true}); }
@@ -2926,7 +2939,7 @@ const Bomb = (() => {
     const p = me();
     for (const m of G.M) { if (!m.alive) { m.dieT += dt; continue; } mStep(m, dt);
       if (p && p.alive && Math.abs(m.fx - p.fx) < .62 && Math.abs(m.fy - p.fy) < .62) hurt(p, null);
-      for (const e of G.E) if (e.t < e.d * .8 && e.cells.some(([x, y]) => Math.abs(m.fx - x) < .6 && Math.abs(m.fy - y) < .6)) { m.alive = false; m.dieT = 0; G.kills++; if (p) p.coins += MON[m.t].pts; snd('splat'); for (let i = 0; i < 14; i++) { const a = Math.random() * 7, v = 80 + Math.random() * 160; PT.push({x: cxp(m.fx), y: cyp(m.fy), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, d: .5 + Math.random() * .3, s: 4 + Math.random() * 5, c: m.t === 's' ? '#8fd8ff' : '#ffd36a', g: 300}); } break; } }
+      for (const e of G.E) if (e.t < e.d * .8 && e.cells.some(([x, y]) => Math.abs(m.fx - x) < .6 && Math.abs(m.fy - y) < .6)) { m.alive = false; m.dieT = 0; G.kills++; if (p) p.coins += MON[m.t].pts; flyTo(cxp(m.fx), cyp(m.fy) - 20, 0, MON[m.t].pts); snd('splat'); for (let i = 0; i < 14; i++) { const a = Math.random() * 7, v = 80 + Math.random() * 160; PT.push({x: cxp(m.fx), y: cyp(m.fy), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, d: .5 + Math.random() * .3, s: 4 + Math.random() * 5, c: m.t === 's' ? '#8fd8ff' : '#ffd36a', g: 300}); } break; } }
     const left = G.M.filter(m => m.alive).length;
     if (!p.alive || !left || G.t <= 0) { G.over = true; G.res = {mon: 1, dead: !p.alive, clear: !left && p.alive}; setTimeout(showEnd, 1000); }
   }
@@ -2969,7 +2982,7 @@ const Bomb = (() => {
     const x = Math.round(p.fx), y = Math.round(p.fy), i = idx(x, y), c = G.grid[i];
     if (!'rbshlme'.includes(c) || c === '.') return; G.grid[i] = '.'; G.gv++; snd('coin');
     if (c === 'r') p.rng = Math.min(6, p.rng + 1); if (c === 'b') p.maxB = Math.min(6, p.maxB + 1); if (c === 's') p.spd = Math.min(6, p.spd + .5);
-    if (c === 'h') p.sh = 1; if (c === 'l') p.lives = Math.min(3, p.lives + 1); if (c === 'm') p.coins += 15; if (c === 'e') p.en = (p.en || 0) + 1;
+    if (c === 'h') p.sh = 1; if (c === 'l') p.lives = Math.min(3, p.lives + 1); if (c === 'm') p.coins += 15; if (c === 'e') p.en = (p.en || 0) + 1; if (G.mon && (c === 'm' || c === 'e')) flyTo(cxp(x), cyp(y) - 10, c === 'e' ? 1 : 0, c === 'e' ? 1 : 15);
     if (p === me()) tip({r: '🔥 ระยะระเบิด +1', b: '💣 วางระเบิดได้เพิ่ม +1', s: '👟 วิ่งเร็วขึ้น', h: '🛡️ ได้โล่กันระเบิด 1 ครั้ง', l: '❤️ ชีวิต +1', m: '🪙 +15 เหรียญ', e: '⚡ พลังงาน +1'}[c]);
   }
   // ---------- บอท ----------
@@ -3076,6 +3089,7 @@ const Bomb = (() => {
     g.save(); for (const p of PT) { p.t += dt; p.vx *= .97; p.vy = p.vy * .97 + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const q = p.t / p.d; g.globalAlpha = Math.max(0, 1 - q);
       if (p.w) { g.save(); g.translate(p.x, p.y); g.rotate(p.r += p.vr * dt); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); } else { g.globalCompositeOperation = 'lighter'; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.s * (1 - q * .5), 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; } }
     PT = PT.filter(p => p.t < p.d); g.restore();
+    drawFly(dt);
     // HUD เวลา + ผู้เล่น
     g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 6; const tm = Math.max(0, Math.ceil(G.t)), ts = `⏱ ${Math.floor(tm / 60)}:${String(tm % 60).padStart(2, '0')}`; g.strokeText(ts, 815, 52); g.fillText(ts, 815, 52); if (G.mon) { const ms = `👾 ${G.M.filter(m => m.alive).length}/${G.M.length}`; g.strokeText(ms, 640, 52); g.fillText(ms, 640, 52); }
     G.P.forEach((p, i) => { const x = 560 + i * 0 ; });
@@ -3141,7 +3155,7 @@ const Bomb = (() => {
     wireCh(); card.querySelector('#bmSolo').onclick = startSolo; card.querySelector('#bmHost').onclick = hostRoom; card.querySelector('#bmJoin').onclick = () => joinRoom(card.querySelector('#bmCode').value.trim()); card.querySelector('#bmQ').onclick = close;
   }
   let monSrc = 'admin';
-  function startMon() { mode = 'solo'; mySeat = 0; G = newGame([{name: S.kg.name || 'คุณ', ch: S.bm.ch}], true); go(); }
+  function startMon() { FLY = []; FT = []; mode = 'solo'; mySeat = 0; G = newGame([{name: S.kg.name || 'คุณ', ch: S.bm.ch}], true); go(); }
   function monIntro(tok, yes) {
     show(`<h3>👾 มินิเกมล่ามอนสเตอร์!</h3><p>วางระเบิดกำจัด <b>สไลม์</b> และ <b>หมูป่า</b><br>ระเบิดลังหา 🪙 เหรียญ และ ⚡ พลังงาน ภายใน 1 นาที<br>⚠️ ถ้ามอนสเตอร์ชนตัวเรา = ตาย! (พวกมันเดินช้ากว่าเรา และวางระเบิดไม่ได้)</p>${chPick()}${tok ? '<p><b>(เล่นได้ 1 รอบ)</b></p>' : ''}<button id="bmMY">เล่นเลย!</button>${tok ? '<button class="g" id="bmMN">เก็บไว้ก่อน</button><p style="font-size:20px;opacity:.75">ไม่อยากเล่น? ลากลูกระเบิดลงถังขยะได้</p>' : '<button class="g" id="bmMN">กลับ</button>'}`);
     wireCh(); card.querySelector('#bmMY').onclick = () => { if (yes) yes(); startMon(); }; card.querySelector('#bmMN').onclick = close;
