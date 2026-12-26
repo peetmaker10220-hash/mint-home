@@ -3055,7 +3055,7 @@ const Bomb = (() => {
   let lastMap = -1, lastBg = -1; const BGS = ['bm_bg', 'bm_bg1', 'bm_bg2', 'bm_bg3', 'bm_bg4', 'bm_bgS'], BGN = ['ลานหินมอส', 'สวนโบราณ', 'ลานหิมะ', 'ภูเขาไฟ', 'ถ้ำคริสตัล', 'ลานกว้าง'];
   function setBg(i) { const e = el.querySelector('img.bg'), k2 = (BGL[i] || BGL[0])[0]; if (e.dataset.k === k2) return; e.dataset.k = k2; e.src = A[k2][0]; el.querySelector('img.blr').src = A[k2][0]; el.classList.toggle('snow', i === 2); }
   function newGame(seats, mon, o = {}) {
-    const xl = o.map === 'world' ? 2 : o.map === 'xl' ? 1 : 0, small = !xl && o.map !== 'l' && Math.random() < (mon ? (mon <= 6 ? .3 : 0) : .3), cand = BGL.map((b, i) => i).filter(i => !!BGL[i][3] === small && (i !== lastBg || small)); const bg = xl === 2 ? 0 : cand[Math.floor(Math.random() * cand.length)]; if (xl !== 2) lastBg = bg; applyL(bg, xl);
+    const xl = o.map === 'world' ? 2 : o.map === 'xl' ? 1 : 0, small = o.map === 's' || !xl && o.map !== 'l' && Math.random() < (mon ? (mon <= 6 ? .3 : 0) : .3), cand = BGL.map((b, i) => i).filter(i => !!BGL[i][3] === small && (i !== lastBg || small)); const bg = xl === 2 ? 0 : cand[Math.floor(Math.random() * cand.length)]; if (xl !== 2) lastBg = bg; applyL(bg, xl);
     const grid = []; const safe = new Set();
     CORN.forEach(([x, y]) => { [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]].forEach(([a, b]) => safe.add(idx(x + a, y + b))); });
     let mi, mname0, mt, den; if (xl === 2) { [mname0, mt, den] = ['แมพโลก', genWorld(), .55]; } else if (xl) { [mname0, mt, den] = XMAPS[Math.floor(Math.random() * XMAPS.length)]; } else if (small) { [mname0, mt, den] = SMAPS[Math.floor(Math.random() * SMAPS.length)]; mname0 = mname0.replace('ลานกว้าง • ', '').replace('ลานกว้าง', 'แมพเล็ก'); } else { do mi = Math.floor(Math.random() * MAPS.length); while (mi === lastMap && MAPS.length > 1); lastMap = mi; [mname0, mt, den] = MAPS[mi]; } const mname = xl === 2 ? (mon ? `👾 ล่ามอนสเตอร์ เลเวล ${mon} • ` : '') + '🌍 แมพโลก (หลายฤดู)' : (mon ? `👾 ล่ามอนสเตอร์ เลเวล ${mon} • ` + BGL[bg][1] : BGL[bg][1] + ' • ' + mname0) + (xl ? ' • แมพใหญ่พิเศษ' : '');
@@ -3259,12 +3259,12 @@ const Bomb = (() => {
   }
   const me = () => G && G.P[mySeat];
   // ---------- ส่งสถานะผ่านเครือข่าย ----------
-  function pack() { return {id: G.id, bg: G.bg, sz: G.sz, xl: G.xl || 0, mon: G.mon ? 1 : 0, lv: G.lv || 0, K: G.kills || 0, M: G.mon ? G.M.map(m => [m.t, Math.round(m.fx * 100) / 100, Math.round(m.fy * 100) / 100, m.alive ? 1 : 0, m.hp, m.mhp, m.face, m.hitT > 0 ? 1 : 0, m.inv > 0 ? 1 : 0, m.smash ? 1 : 0, m.k === undefined ? -1 : m.k]) : 0, gr: G.grid.join(''), t: Math.round(G.t * 10) / 10, P: G.P.map(p => [Math.round(p.fx * 100) / 100, Math.round(p.fy * 100) / 100, p.d, p.mv, p.alive ? 1 : 0, p.ch, p.name, p.rng, p.maxB, p.sh, p.lives, p.inv > 0 ? 1 : 0, p.coins, p.peer || '', p.en || 0]), B: G.B.map(b => [b.x, b.y, Math.round(b.t * 10) / 10, b.ch]), E: G.E.map(e => [e.x, e.y, e.r, e.ch, e.cells, Math.round(e.t * 100) / 100, e.uid || (e.uid = Math.random().toString(36).slice(2, 7))]), D: G.deb.map(d => [d.x, d.y, d.t]), over: G.over, res: G.res}; }
+  function pack() { return {id: G.id, bg: G.bg, sz: G.sz, xl: G.xl || 0, mon: G.mon ? 1 : 0, lv: G.lv || 0, K: G.kills || 0, M: G.mon ? G.M.map(m => [m.t, Math.round(m.fx * 100) / 100, Math.round(m.fy * 100) / 100, m.alive ? 1 : 0, m.hp, m.mhp, m.face, m.hitT > 0 ? 1 : 0, m.inv > 0 ? 1 : 0, m.smash ? 1 : 0, m.k === undefined ? -1 : m.k]) : 0, gr: G.grid.join(''), t: Math.round(G.t * 10) / 10, P: G.P.map(p => [Math.round(p.fx * 100) / 100, Math.round(p.fy * 100) / 100, p.d, p.mv, p.alive ? 1 : 0, p.ch, p.name, p.rng, p.maxB, p.sh, p.lives, p.inv > 0 ? 1 : 0, p.coins, p.peer || '', p.en || 0]), B: G.B.map(b => [b.x, b.y, Math.round(b.t * 10) / 10, b.ch]), E: G.E.map(e => [e.x, e.y, e.r, e.ch, e.cells || [], Math.round(e.t * 100) / 100, e.uid || (e.uid = Math.random().toString(36).slice(2, 7))]), D: G.deb.map(d => [d.x, d.y, d.t]), over: G.over, res: G.res}; }
   function unpack(s) {
     if (!G || G.id !== s.id) G = {id: s.id, P: [], B: [], E: [], deb: [], over: false, net: true};
-    G.grid = s.gr.split(''); G.bg = s.bg || 0; G.sz = s.sz || 0; G.xl = s.xl || 0; G.mon = !!s.mon; G.lv = s.lv || 0; G.kills = s.K || 0; applyL(G.bg, G.xl); G.t = s.t; G.over = s.over; G.res = s.res;
-    G.P = s.P.map((a, i) => { const o = G.P[i] || {fx: a[0], fy: a[1]}; return Object.assign(o, {tx: a[0], ty: a[1], d: a[2], mv: a[3], alive: !!a[4], ch: a[5], name: a[6], rng: a[7], maxB: a[8], sh: a[9], lives: a[10], inv: a[11] ? 1 : 0, coins: a[12], peer: a[13], en: a[14] || 0}); });
-    G.B = s.B.map(b => ({x: b[0], y: b[1], t: b[2], ch: b[3]}));
+    G.grid = String(s.gr || '').split(''); G.bg = s.bg || 0; G.sz = s.sz || 0; G.xl = s.xl || 0; G.mon = !!s.mon; G.lv = s.lv || 0; G.kills = s.K || 0; applyL(G.bg, G.xl); G.t = s.t; G.over = !!s.over; G.res = s.res ? Object.assign(s.mon ? {al: [], by: []} : {alive: []}, s.res) : null;
+    G.P = (s.P || []).map((a, i) => { const o = G.P[i] || {fx: a[0], fy: a[1]}; return Object.assign(o, {tx: a[0], ty: a[1], d: a[2], mv: a[3], alive: !!a[4], ch: a[5], name: a[6], rng: a[7], maxB: a[8], sh: a[9], lives: a[10], inv: a[11] ? 1 : 0, coins: a[12], peer: a[13], en: a[14] || 0}); });
+    G.B = (s.B || []).map(b => ({x: b[0], y: b[1], t: b[2], ch: b[3]}));
     const old = new Map((G.E || []).map(e => [e.uid, e])); G.E = (s.E || []).map(e => old.get(e[6]) || {x: e[0], y: e[1], r: e[2], ch: e[3], cells: e[4], t: e[5], d: .7, uid: e[6]});
     G.deb = (s.D || []).map(d => ({x: d[0], y: d[1], t: d[2]}));
     mySeat = Math.max(0, G.P.findIndex(p => p.peer === myPeer));
@@ -3393,7 +3393,7 @@ const Bomb = (() => {
       + row('n', 'ประเภทห้อง', ob('pub', 1, '🌍 สาธารณะ') + ob('pub', 0, '🔒 ส่วนตัว'))
       + row('bot', 'บอท', ob('bot', 1, '🤖 มีบอทช่วย') + ob('bot', 0, '🙅 ไม่มีบอท'))
       + (ROPT.bot ? row('blv', 'บอทเก่ง', stars(ROPT.blv || 2, 'data-rb')) : '')
-      + row('map', 'แมพ', ob('map', 'auto', '🎲 สุ่ม') + ob('map', 'l', '🌳 ใหญ่') + ob('map', 'xl', '🏔️ ใหญ่พิเศษ', 1.3) + ob('map', 'world', '🌍 แมพโลก', 1.2))
+      + row('map', 'แมพ', ob('map', 'auto', '🎲 สุ่ม') + ob('map', 's', '🌱 เล็ก') + ob('map', 'l', '🌳 ใหญ่') + ob('map', 'xl', '🏔️ ใหญ่พิเศษ', 1.3) + ob('map', 'world', '🌍 แมพโลก', 1.2))
       + (ROPT.md === 'coop' ? row('mode', 'โดนระเบิด', ob('bd', 0, '😇 ไม่ตาย') + ob('bd', 1, '💣 ตายเฉพาะของตัวเอง', 1.6) + ob('bd', 2, '💥 ตายทุกลูก', 1.1)) + row('blv', 'ความยาก', ob('lv', 0, '🎲') + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(l => ob('lv', l, l)).join('')) : '');
       R = `<button class="czgo" id="bmCreate">⚔️ สร้างห้อง</button>`; }
     else { L = row('n', 'รหัสห้อง', `<div class="czin"><input id="bmCode" inputmode="numeric" maxlength="4" placeholder="ใส่รหัสห้อง 4 หลัก"></div><button class="u2b on" id="bmJoin" style="flex:none;padding:8px 22px!important">🚪 เข้าห้อง</button>`)
@@ -3452,7 +3452,7 @@ const Bomb = (() => {
       d.style.cssText = 'display:flex;align-items:center;gap:10px;background:#fff7ea;border:3px solid #e2b783;border-radius:16px;padding:8px 12px;margin:6px 0;font-size:24px;color:#5b3a28';
       d.innerHTML = `<canvas width="60" height="72" style="width:50px;height:60px"></canvas><div style="flex:1;font-weight:800;line-height:1.2"><span></span><small style="display:block;font-weight:600;font-size:18px;color:#8a6a55"></small></div><button style="margin:0;padding:8px 18px;font-size:24px"></button>`;
       face(d.querySelector('canvas'), Math.max(0, Math.min(3, +r.ch || 0))); d.querySelector('span').textContent = String(r.host).slice(0, 20) + (r.by ? ' (' + String(r.by).slice(0, 12) + ')' : '');
-      d.querySelector('small').textContent = `${r.md === 'coop' ? '👾 ช่วยกันล่ามอนสเตอร์' : '⚔️ แข่งกันเอง'} • 👥 ${r.n || 1}/${r.max || 4} • ${r.map === 'world' ? '🌍 แมพโลก' : r.map === 'xl' ? '🗺️ ใหญ่พิเศษ' : r.map === 'l' ? 'แมพใหญ่' : '🎲 สุ่มแมพ'}${r.play ? ' • กำลังเล่น' : ''}`;
+      d.querySelector('small').textContent = `${r.md === 'coop' ? '👾 ช่วยกันล่ามอนสเตอร์' : '⚔️ แข่งกันเอง'} • 👥 ${r.n || 1}/${r.max || 4} • ${r.map === 'world' ? '🌍 แมพโลก' : r.map === 'xl' ? '🗺️ ใหญ่พิเศษ' : r.map === 'l' ? 'แมพใหญ่' : r.map === 's' ? '🌱 แมพเล็ก' : '🎲 สุ่มแมพ'}${r.play ? ' • กำลังเล่น' : ''}`;
       const b = d.querySelector('button'); b.textContent = r.play ? 'กำลังเล่น' : full ? 'เต็ม' : 'เข้าห้อง'; b.disabled = !!r.play || full; if (b.disabled) b.className = 'g';
       b.onclick = () => { stopPub(); joinRoom(c); }; box.appendChild(d); });
   }
@@ -3517,7 +3517,7 @@ const Bomb = (() => {
       + row('n', 'จำนวนผู้เล่น', [2, 3, 4].map(n => bt('n', n, n + ' คน', 1)).join(''))
       + row('bot', 'บอท', bt('bot', 1, '🤖 มีบอทช่วย', 1) + bt('bot', 0, '🙅 ไม่มีบอท', 1))
       + (o.bot ? row('blv', 'บอทเก่ง', [1, 2, 3, 4, 5].map(l => bt('blv', l, l + ' ' + SK[l].nm, 1)).join('')) : '')
-      + row('map', 'แมพ', bt('map', 'auto', '🎲 สุ่ม', 1) + bt('map', 'l', '🌳 ใหญ่', 1) + bt('map', 'xl', '🏔️ ใหญ่พิเศษ', 1.2) + bt('map', 'world', '🌍 แมพโลก', 1.2))
+      + row('map', 'แมพ', bt('map', 'auto', '🎲 สุ่ม', 1) + bt('map', 's', '🌱 เล็ก', 1) + bt('map', 'l', '🌳 ใหญ่', 1) + bt('map', 'xl', '🏔️ ใหญ่พิเศษ', 1.2) + bt('map', 'world', '🌍 แมพโลก', 1.2))
       + (o.md === 'coop' ? row('mode', 'โดนระเบิด', bt('bd', 0, '😇 ไม่ตาย', 1) + bt('bd', 1, '💣 ตายเฉพาะของตัวเอง', 1.5) + bt('bd', 2, '💥 ตายทุกลูก', 1.1)) + row('blv', 'ความยาก', bt('lv', 0, '🎲', 1) + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(l => bt('lv', l, l, 1)).join('')) : '')
       + `</div>`;
   }
