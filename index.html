@@ -2938,10 +2938,10 @@ const Bomb = (() => {
   function simMon(dt) {
     const p = me();
     for (const m of G.M) { if (!m.alive) { m.dieT += dt; continue; } mStep(m, dt);
-      if (p && p.alive && Math.abs(m.fx - p.fx) < .62 && Math.abs(m.fy - p.fy) < .62) hurt(p, null);
+      if (p && p.alive && Math.abs(m.fx - p.fx) < .62 && Math.abs(m.fy - p.fy) < .62) { p.hitBy = 'mon'; hurt(p, null); }
       for (const e of G.E) if (e.t < e.d * .8 && e.cells.some(([x, y]) => Math.abs(m.fx - x) < .6 && Math.abs(m.fy - y) < .6)) { m.alive = false; m.dieT = 0; G.kills++; if (p) p.coins += MON[m.t].pts; flyTo(cxp(m.fx), cyp(m.fy) - 20, 0, MON[m.t].pts); snd('splat'); for (let i = 0; i < 14; i++) { const a = Math.random() * 7, v = 80 + Math.random() * 160; PT.push({x: cxp(m.fx), y: cyp(m.fy), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, d: .5 + Math.random() * .3, s: 4 + Math.random() * 5, c: m.t === 's' ? '#8fd8ff' : '#ffd36a', g: 300}); } break; } }
     const left = G.M.filter(m => m.alive).length;
-    if (!p.alive || !left || G.t <= 0) { G.over = true; G.res = {mon: 1, dead: !p.alive, clear: !left && p.alive}; setTimeout(showEnd, 1000); }
+    if (!p.alive || !left || G.t <= 0) { G.over = true; G.res = {mon: 1, dead: !p.alive, by: p.hitBy, clear: !left && p.alive}; setTimeout(showEnd, 1000); }
   }
   function drawM(m, now) {
     const sp = MON[m.t], i2 = im(sp.img); if (!i2.complete) return; let f;
@@ -3031,7 +3031,7 @@ const Bomb = (() => {
     for (const p of G.P) { if (!p.alive) { p.dieT = (p.dieT || 0) + dt; continue; } p.inv = Math.max(0, p.inv - dt); if (p.bot) botThink(p, dt); stepMove(p, dt); pick(p);
       for (const b of G.B) if (b.pass.has(p) && (Math.abs(p.fx - b.x) > .75 || Math.abs(p.fy - b.y) > .75)) b.pass.delete(p); }
     for (const b of G.B.slice()) { b.t -= dt; if (b.t <= 0) explode(b); }
-    for (const e of G.E) { e.t += dt; if (e.t < e.d * .8) for (const p of G.P) if (p.alive && e.cells.some(([x, y]) => Math.abs(p.fx - x) < .55 && Math.abs(p.fy - y) < .55)) hurt(p, e.owner); }
+    for (const e of G.E) { e.t += dt; if (e.t < e.d * .8) for (const p of G.P) if (p.alive && e.cells.some(([x, y]) => Math.abs(p.fx - x) < .55 && Math.abs(p.fy - y) < .55)) { p.hitBy = 'bomb'; hurt(p, e.owner); } }
     if (G.mon) simMon(dt);
     G.E = G.E.filter(e => e.t < e.d); for (const d of G.deb) d.t += dt; G.deb = G.deb.filter(d => d.t < .8);
     if (G.mon) return;
@@ -3219,7 +3219,7 @@ const Bomb = (() => {
     if (!G || !G.res || G.endShown) return;
     if (G.mon) { G.endShown = 1; const r = G.res, m = me(); let coin = m.coins, en = m.en || 0; if (r.clear) { coin += 60; en += 2; } if (r.dead) { coin = Math.ceil(coin / 2); en = Math.ceil(en / 2); }
       S.coins += coin; S.mg = S.mg || {}; S.mg.en = (S.mg.en || 0) + en; save(); hud(); snd(r.dead ? 'lose' : 'win');
-      show(`<h3>${r.clear ? '🏆 กำจัดมอนสเตอร์หมดแล้ว!' : r.dead ? '💥 โดนมอนสเตอร์ชน!' : '⏱ หมดเวลา!'}</h3><p>กำจัดได้ ${G.kills}/${G.M.length} ตัว${r.clear ? ' (โบนัส +60 🪙 +2 ⚡)' : ''}${r.dead ? '<br>ได้รับของที่เก็บไว้ครึ่งหนึ่ง' : ''}</p><div class="big">+${coin} 🪙</div>${en ? `<p>⚡ พลังงาน +${en}</p>` : ''}${monSrc === 'admin' ? '<button id="bmAg">เล่นอีกครั้ง</button>' : ''}<button class="g" id="bmLv">กลับ</button>`);
+      show(`<h3>${r.clear ? '🏆 กำจัดมอนสเตอร์หมดแล้ว!' : r.dead ? (r.by === 'bomb' ? '💥 โดนระเบิดตัวเอง!' : '💥 โดนมอนสเตอร์ชน!') : '⏱ หมดเวลา!'}</h3><p>กำจัดได้ ${G.kills}/${G.M.length} ตัว${r.clear ? ' (โบนัส +60 🪙 +2 ⚡)' : ''}${r.dead ? '<br>ได้รับของที่เก็บไว้ครึ่งหนึ่ง' : ''}</p><div class="big">+${coin} 🪙</div>${en ? `<p>⚡ พลังงาน +${en}</p>` : ''}${monSrc === 'admin' ? '<button id="bmAg">เล่นอีกครั้ง</button>' : ''}<button class="g" id="bmLv">กลับ</button>`);
       const ag = card.querySelector('#bmAg'); if (ag) ag.onclick = startMon; card.querySelector('#bmLv').onclick = close; return; }
     G.endShown = 1; const r = G.res, m = me(), win = r.w === mySeat, surv = r.draw && r.alive.includes(mySeat);
     const coin = (m ? m.coins : 0) + (win ? 180 : surv ? 60 : 20), en = win ? 8 : surv ? 3 : 0;
