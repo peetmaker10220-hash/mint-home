@@ -341,6 +341,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
 .mCell.merge img{animation:mMerge .45s}
 @keyframes mMerge{0%{transform:scale(.3)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
 .mCell.hint{animation:mHint 1s infinite}
+.mCell.wig img{animation:mWig .9s ease-in-out infinite}
+@keyframes mWig{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+#mRecipe{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(40,22,10,.55)}#mRecipe.on{display:flex}
+#mRecipe .c{width:960px;max-height:1900px;overflow:auto;background:linear-gradient(#fffaf0,#ffe9c4);border:8px solid #c98d55;border-radius:44px;padding:34px 36px;box-shadow:0 14px 0 rgba(0,0,0,.25);color:#5a321d;text-align:center}
+#mRecipe h3{margin:0;font-size:52px}#mRecipe .hd{display:flex;align-items:center;justify-content:center;gap:22px;margin-bottom:10px}#mRecipe .hd img{width:150px;height:150px;object-fit:contain}
+#mRecipe .src{font-size:34px;font-weight:800;background:#fff3d6;border-radius:24px;padding:10px 18px;display:inline-block;margin:6px 0 18px}
+#mRecipe .st{display:flex;align-items:center;gap:18px;background:#fff;border-radius:26px;padding:10px 20px;margin:10px 0;font-size:34px;font-weight:700;text-align:left;border:3px solid #f0d3a8}
+#mRecipe .st img{width:96px;height:96px;object-fit:contain}#mRecipe .st .n{flex:1}#mRecipe .st small{display:block;font-size:26px;color:#9a6a45;font-weight:700}
+#mRecipe .st.goal{background:#fff1b8;border-color:#ffb02e}#mRecipe .st .have{font-size:28px;color:#2a9a45;font-weight:900;white-space:nowrap}
+#mRecipe .tot{font-size:32px;font-weight:800;margin:16px 0 4px}#mRecipe .cl{margin-top:18px;border:none;border-radius:30px;padding:16px 60px;font:inherit;font-size:40px;font-weight:900;background:#ff9f2e;color:#fff;box-shadow:0 6px 0 #c56a00}
+.mCust .it{cursor:pointer}
 @keyframes mHint{50%{background:rgba(255,240,150,.7)}}
 #mEn{left:738px;top:52px;width:70px;height:50px;font-size:30px;font-weight:800;color:#fff;text-align:center;line-height:50px;text-shadow:0 2px 0 #3a2012;pointer-events:none}
 #mEnT{left:706px;top:106px;width:150px;text-align:center;font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 0 #3a2012,0 0 4px #3a2012;pointer-events:none}
@@ -622,7 +633,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only
   <div id="mCoin">0</div><div id="mEn">50</div><div id="mEnT"></div><div id="mGem">0</div>
   <div id="mInv"><div class="ttl">📦 กล่องเก็บของ <small id="mInvN"></small></div><div class="g" id="mInvG"></div><div class="x" id="mInvX">✕</div></div>
   <div id="mRow"><div id="mRowIn"></div></div>
-  <div id="mToast"></div>
+  <div id="mToast"></div><div id="mRecipe"><div class="c"></div></div>
 </div></div>
 <img id="mGhost" alt="">
 <svg width="0" height="0" style="position:absolute"><filter id="rMorn" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.047 0.063 0.096 0.130 0.163 0.196 0.229 0.262 0.351 0.438 0.517 0.599 0.680 0.748 0.797 0.832 0.850 0.858 0.865 0.870 0.876 0.882 0.888 0.893 0.898 0.903 0.913 0.934 0.963 0.985 0.995 0.999 1.000"/><feFuncG type="table" tableValues="0.030 0.063 0.096 0.130 0.163 0.196 0.229 0.262 0.296 0.332 0.420 0.509 0.583 0.634 0.669 0.691 0.702 0.708 0.716 0.723 0.732 0.740 0.760 0.794 0.827 0.860 0.890 0.937 0.963 0.985 0.997 1.000 1.000"/><feFuncB type="table" tableValues="0.030 0.063 0.096 0.130 0.163 0.196 0.229 0.262 0.296 0.329 0.362 0.395 0.448 0.491 0.523 0.544 0.561 0.594 0.628 0.661 0.694 0.727 0.760 0.794 0.827 0.860 0.880 0.888 0.965 0.998 1.000 1.000 1.000"/></feComponentTransfer></filter></svg><div id="rain"><div id="rStage"><div id="rRoom"><img id="rBg" alt=""><img class="rP" id="rP_pdb" alt="" style="left:107px;top:424px"><img class="rP" id="rP_pd2" alt="" style="left:141px;top:441px"><img class="rP" id="rP_pf" alt="" style="left:0px;top:926px"><img class="rP" id="rP_pfd" alt="" style="left:0px;top:926px"><img class="rP" id="rP_pf3" alt="" style="left:0px;top:1044px"><img class="rP" id="rP_rg1" alt="" style="left:39px;top:1089px"><img class="rP" id="rP_rg2" alt="" style="left:39px;top:1089px"><img class="rP" id="rP_pwr" alt="" style="left:534px;top:344px"><img class="rP" id="rP_pr" alt="" style="left:0px;top:0px"><img class="rP" id="rP_pk" alt="" style="left:0px;top:432px"><img class="rP" id="rP_pk2" alt="" style="left:0px;top:441px"><img class="rP" id="rP_pk3" alt="" style="left:0px;top:445px"><img class="rP" id="rP_pwa" alt="" style="left:0px;top:254px"><img class="rP" id="rP_pwb" alt="" style="left:0px;top:254px"><img class="rP" id="rP_wp1" alt="" style="left:0px;top:329px"><img class="rP" id="rP_wp2" alt="" style="left:0px;top:329px"><img class="rP" id="rP_wp3" alt="" style="left:0px;top:329px"><img class="rP" id="rP_ws" alt="" style="left:373px;top:703px"><img class="rP fx" id="rP_wsb" alt="" style="left:373px;top:703px"><img class="rP" id="rP_pw" alt="" style="left:373px;top:412px"><img class="rP" id="rP_sf1" alt="" style="left:298px;top:841px"><img class="rP" id="rP_sf2" alt="" style="left:370px;top:841px"><img class="rP fx" id="rP_sf1b" alt="" style="left:298px;top:841px"><img class="rP fx" id="rP_sf2b" alt="" style="left:370px;top:841px"><img class="rP fx" id="rP_mw" alt="" style="left:600px;top:430px"><img class="rP fx" id="rP_md1" alt="" style="left:170px;top:490px"><img class="rP fx" id="rP_md2" alt="" style="left:170px;top:490px"></div><img id="rFull" alt=""><div id="rSun"></div><div id="rGlow"></div><div id="rFlo"></div><div id="rDay"><img class="rD" id="rD_wall" alt="" style="left:0px;top:284px"><img class="rD" id="rD_wall2" alt="" style="left:0px;top:284px"><img class="rD" id="rD_wall3" alt="" style="left:0px;top:284px"><img class="rD" id="rD_floor" alt="" style="left:0px;top:1027px"><img class="rD" id="rD_win" alt="" style="left:545px;top:394px"><img class="rD" id="rD_door" alt="" style="left:125px;top:471px"><img class="rD" id="rD_shelf" alt="" style="left:0px;top:498px"><img class="rD" id="rD_wsh" alt="" style="left:365px;top:728px"><img class="rD" id="rD_rug" alt="" style="left:0px;top:1102px"><img class="rD" id="rD_sofa" alt="" style="left:346px;top:893px"></div><img class="rP fx" id="rP_lamp" alt="" style="left:390px;top:143px"><img class="rP fx" id="rP_ring" alt="" style="left:282px;top:136px"><img class="rP fx" id="rP_led" alt="" style="left:224px;top:151px"><div id="rFloor" class="rFix" style="left:0;top:1180px;width:852px;height:666px;z-index:1"><div class="tag lt" id="rFloorT"></div></div><div id="rTable" class="rFix" style="left:0;top:1440px;width:360px;height:406px;z-index:3"><div class="tag lt" id="rTableT"></div></div><div id="rSofa" class="rFix" style="left:390px;top:880px;width:460px;height:300px;z-index:1"><div class="tag lt" id="rSofaT"></div></div><div id="rRug" class="rFix" style="left:90px;top:1140px;width:660px;height:270px;z-index:1"><div class="tag lt" id="rRugT"></div></div><div id="rShelf" class="rFix" style="left:0;top:470px;width:175px;height:650px"><div class="tag lt" id="rShelfT"></div></div><div id="rDoor" class="rFix" style="left:150px;top:465px;width:205px;height:540px"><div class="tag lt" id="rDoorT"></div></div><div id="rWin" class="rFix"><div class="tag lt" id="rWinT"></div></div><div id="rWall" class="rFix" style="left:380px;top:330px;width:200px;height:420px"><div class="tag lt" id="rWallT"></div></div><div id="rWp" class="rFix" style="left:380px;top:330px;width:200px;height:420px"><div class="tag lt" id="rWpT"></div></div><div id="rWsh" class="rFix" style="left:375px;top:700px;width:180px;height:150px;z-index:3"><div class="tag lt" id="rWshT"></div></div><div id="rLamp" class="rFix" style="left:200px;top:120px;width:450px;height:340px"><div class="tag lt" id="rLampT"></div></div><div id="rRoof" class="rFix" style="left:200px;top:120px;width:400px;height:260px"><div class="tag lt" id="rRoofT"></div></div><canvas id="rFx" width="852" height="1846"></canvas>
@@ -2155,6 +2166,7 @@ const Match = (() => {
   }
   function sellUpd() { for (const c of custs) { const ok = !c.done && !!sellPlan(c); c.el.classList.toggle('can', ok); } }
   rowIn.addEventListener('click', e => {
+    const wi = e.target.closest('.it'); if (wi && !e.target.closest('.sell')) { const c = custs.find(c => c.id == wi.closest('.mCust').dataset.cid); if (c && c.want[+wi.dataset.j]) recipe(c.want[+wi.dataset.j].it, c.want[+wi.dataset.j].need); return; }
     const b = e.target.closest('.sell'); if (!b || !running) return; e.stopPropagation();
     const c = custs.find(c => c.id == b.closest('.mCust').dataset.cid); if (!c) return; const plan = sellPlan(c); if (!plan) return sellUpd();
     const [cx, cy] = custXY(c); c.done = true; c.el.classList.remove('can');
@@ -2302,6 +2314,32 @@ const Match = (() => {
     gf[j] = a; delete gf[d.i]; if (board[j]) { board[d.i] = board[j]; board[j] = null; } S.mg.gifts = gf; drawCell(d.i); drawCell(j); keep();
   }
   function hint(i) { const it = board[i]; for (let j = 0; j < NC; j++) if (j !== i && board[j] && board[j][0] === it[0] && board[j][1] === it[1]) { cells[j].classList.add('hint'); setTimeout(() => cells[j].classList.remove('hint'), 1500); } }
+  // ---- ดูสูตร: กดรูปของที่ลูกค้าอยากได้ → บอกว่าผสมมาจากอะไร ----
+  const SRCN = {fridge: '🧊 ตู้เย็น', basket: '🧺 ตะกร้าผัก', loom: '🧵 เครื่องทอผ้า'};
+  function recipe(it, need) {
+    const [c, lv] = it, nm = l => CH[c][1][l - 1], src = Object.keys(SRC).find(k => SRC[k].includes(c));
+    const have = l => board.filter(b => b && b[0] === c && b[1] === l).length;
+    let h = `<div class="hd"><img src="${icon(it)}" alt=""><div><h3>${nm(lv)}</h3><div style="font-size:32px;font-weight:800;color:#9a6a45">หมวด${CH[c][0]} • เลเวล ${lv}${need > 1 ? ` • ลูกค้าต้องการ ${need} ชิ้น` : ''}</div></div></div>`;
+    h += `<div class="src">เริ่มจาก: กด ${SRCN[src] || '?'} เพื่อสุ่มได้ "${nm(1)}"</div>`;
+    for (let l = 1; l <= lv; l++) { const n = have(l);
+      h += `<div class="st${l === lv ? ' goal' : ''}"><img src="${icon([c, l])}" alt=""><div class="n">${l}. ${nm(l)}<small>${l === 1 ? 'ได้จาก' + (SRCN[src] || '').replace(/^\S+ /, '') : `เอา "${nm(l - 1)}" 2 ชิ้นมาวางรวมกัน`}</small></div>${n ? `<span class="have">มีอยู่ ${n}</span>` : ''}</div>`;
+      if (l < lv) h += `<div style="font-size:34px;line-height:1">⬇️ ×2</div>`; }
+    h += `<div class="tot">รวมต้องใช้ "${nm(1)}" ${(2 ** (lv - 1)) * need} ชิ้น</div><button class="cl">เข้าใจแล้ว</button>`;
+    const R = $('#mRecipe'); R.querySelector('.c').innerHTML = h; R.classList.add('on'); Music.sfx('pop');
+  }
+  $('#mRecipe').onclick = e => { if (e.target.closest('.cl') || e.target.id === 'mRecipe') $('#mRecipe').classList.remove('on'); };
+  // ---- คำใบ้เมื่อไม่ได้แตะจอนาน: ของ 2 ชิ้นที่รวมกันได้ จะขยาย-หดไปมา ----
+  let idleT = performance.now(), wig = null;
+  const unWig = () => { if (wig) { wig.forEach(j => cells[j].classList.remove('wig')); wig = null; } };
+  M.addEventListener('pointerdown', () => { idleT = performance.now(); unWig(); }, true);
+  function idleHint() {
+    if (wig || $('#mRecipe').classList.contains('on')) return;
+    const want = new Set(); custs.forEach(c => c.want.forEach(w => { for (let l = 1; l < w.it[1]; l++) want.add(w.it[0] + '_' + l); }));
+    const g = {}; board.forEach((b, i) => { if (b && b[1] < MAXLV && !cells[i].classList.contains('busy')) (g[b[0] + '_' + b[1]] = g[b[0] + '_' + b[1]] || []).push(i); });
+    const ks = Object.keys(g).filter(k => g[k].length >= 2); if (!ks.length) return;
+    ks.sort((a, b) => (want.has(b) - want.has(a)) || (+a.split('_')[1] - +b.split('_')[1]));
+    wig = g[ks[0]].slice(0, 2); wig.forEach(j => cells[j].classList.add('wig'));
+  }
   // ---- ตู้เย็น: กด 1 ครั้ง = ของ 1 ชิ้น บินจากตู้เย็นไปช่องว่าง ----
   function tapSrc(src, el, from) {
     if (!running) return; enTick();
@@ -2333,7 +2371,7 @@ const Match = (() => {
       }
     }
     if (now - (loop.e || 0) > 500) { loop.e = now; enUI(); }
-    if (now - (loop.s || 0) > 300) { loop.s = now; sellUpd(); }
+    if (now - (loop.s || 0) > 300) { loop.s = now; sellUpd(); if (running && now - idleT > 7000) idleHint(); if (wig && wig.some(j => !board[j])) unWig(); }
     $('#mCoin').textContent = Math.floor(S.coins - pend).toLocaleString(); $('#mGem').textContent = (S.gems || 0).toLocaleString();
     requestAnimationFrame(loop);
   }
